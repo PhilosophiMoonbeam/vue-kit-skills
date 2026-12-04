@@ -1592,12 +1592,12 @@ class Validator:
             return
         required = {
             'dependencies': {
-                'vue': '3.5.46', 'vuetify': '4.3.4', 'pinia': '4.1.0', 'vue-router': '5.5.1',
+                'vue': '3.5.47', 'vuetify': '4.3.6', 'pinia': '4.1.0', 'vue-router': '5.6.1',
                 '@vue/devtools-api': '8.2.1',
                 '@tresjs/core': '5.12.0', 'three': '0.187.0',
             },
             'devDependencies': {
-                '@vitejs/plugin-vue': '6.0.11', 'vite': '8.3.8',
+                '@vitejs/plugin-vue': '6.1.1', 'vite': '8.4.1',
                 'typescript': '6.0.3', 'vue-tsc': '3.3.14',
                 '@types/bun': '1.4.5', '@types/three': '0.187.0',
             },

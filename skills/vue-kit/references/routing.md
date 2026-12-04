@@ -6,23 +6,25 @@ Read for Vue Router setup, route-driven components, guards, typed routes, file g
 
 | Contract | Exact researched version | Boundary |
 | --- | --- | --- |
-| Current Vue Router / bundled workbench | `vue-router@5.5.1` | The workbench uses classic `createRouter({ routes })` from `vue-router`, with explicit records. Vue peer `^3.5.34 \|\| ^4.0.0`; Vue `3.5.46` satisfies it. No file generation, loaders, or resolver. |
+| Current Vue Router / bundled workbench | `vue-router@5.6.1` | The workbench uses classic `createRouter({ routes })` from `vue-router`, with explicit records. Vue peer `^3.5.34 \|\| ^3.6.0-0 \|\| ^4.0.0`; Vue `3.5.47` satisfies it. No file generation, loaders, or resolver. |
 | Incumbent Router 4 | `vue-router@4.6.5` | Vue peer `^3.5.0`. Use the classic examples; the bundled v5 Vite plugin is not a Router 4 export. |
-| Opt-in Router 5 build tooling | `vue-router/vite` | File generation is independent of resolver and loader adoption. Optional package peers: Vite `^7.3.0 \|\| ^8.0.0` and `@vue/compiler-sfc` `^3.5.34 \|\| ^4.0.0`. |
-| Opt-in Router 5 runtime APIs | `vue-router/experimental` | Loaders and the resolver are experimental, separate choices. Only the Colada loader path needs the optional Pinia `^3.0.4 \|\| ^4.0.2` and Colada `>=0.21.2` Router peers. |
+| Opt-in Router 5 build tooling | `vue-router/vite` | File generation is independent of resolver and loader adoption. Optional package peers: Vite `^7.3.0 \|\| ^8.0.0` and `@vue/compiler-sfc` `^3.5.34 \|\| ^3.6.0-0 \|\| ^4.0.0`. |
+| Opt-in Router 5 runtime APIs | `vue-router/experimental` | Loaders and the resolver are experimental, separate choices. The Colada loader uses `vue-router/experimental/pinia-colada` and the optional Pinia `^3.0.4 \|\| ^4.0.2` and Colada `^1.4.9` Router peers. |
 
-Sources: [5.5.1 metadata](https://registry.npmjs.org/vue-router/5.5.1), [4.6.5 metadata](https://registry.npmjs.org/vue-router/4.6.5), [v4→v5 migration](https://router.vuejs.org/guide/migration/v4-to-v5.html), [experimental resolver warning](https://github.com/vuejs/router/blob/v5.5.1/packages/docs/experimental/router-resolver.md). Do not upgrade an incumbent during an unrelated task.
+Sources: [5.6.1 metadata](https://registry.npmjs.org/vue-router/5.6.1), [4.6.5 metadata](https://registry.npmjs.org/vue-router/4.6.5), [v4→v5 migration](https://router.vuejs.org/guide/migration/v4-to-v5.html), [experimental resolver warning](https://github.com/vuejs/router/blob/v5.6.1/packages/docs/experimental/router-resolver.md). Do not upgrade an incumbent during an unrelated task.
 
 Choose one installation, retaining the application's existing toolchain:
 
 ```sh
 # Current application: classic Router 5
-bun add --exact vue@3.5.46 vue-router@5.5.1
+bun add --exact vue@3.5.47 vue-router@5.6.1
 # Instead, for an explicitly Router-4 application
-bun add --exact vue@3.5.46 vue-router@4.6.5
+bun add --exact vue@3.5.47 vue-router@4.6.5
 ```
 
 The [4.6.5](https://github.com/vuejs/router/releases/tag/v4.6.5) and [5.5.1](https://github.com/vuejs/router/releases/tag/v5.5.1) patches both fix escaping literal `(` in static path tokens and refine parameter-separator matching. Check existing custom paths and bookmark/deep-link behavior rather than changing URL patterns merely to upgrade.
+
+For an existing v5 upgrade, [5.5.2](https://github.com/vuejs/router/releases/tag/v5.5.2) fixes optional subsegments and removal of optional params with `null`, and removes descendants of grouping records when unregistering them. [5.5.3](https://github.com/vuejs/router/releases/tag/v5.5.3) restores the Options API default in the Node ESM entry. As of [5.6.0](https://github.com/vuejs/router/releases/tag/v5.6.0), the unmatched-path warning is emitted when navigating, not merely when calling `router.resolve(path)`; inspect `matched` to test a resolution. This changes diagnostics, not your app's 404 policy.
 
 ## Histories and request lifetime
 
@@ -33,6 +35,8 @@ The [4.6.5](https://github.com/vuejs/router/releases/tag/v4.6.5) and [5.5.1](htt
 | `createMemoryHistory(base)` | Server render, isolated tests, non-browser use | No initial navigation or browser URL. Explicitly push the request URL and await readiness. |
 
 Create router, app, Pinia, and user-specific caches **per server request**, never as request-bearing module singletons. Install providers before router installation starts the initial navigation. Server sequence: construct with memory history → install providers/router → `await router.push(requestUrl)` → `await router.isReady()` → render. Client hydration uses web history for the same URL, awaits `isReady()`, then mounts a `createSSRApp` tree. Handle redirects/status codes in the server integration; a client catch-all does not set an HTTP status. Router core alone does not serialize application data. [History documentation](https://router.vuejs.org/guide/essentials/history-mode.html).
+
+[5.6.1](https://github.com/vuejs/router/releases/tag/v5.6.1) skips registering `onBeforeRouteLeave`/`onBeforeRouteUpdate` during SSR, so they do not accumulate on shared prebuilt matcher records. This is not a change to global access guards or a reason to share request-bearing router state.
 
 This request-scoped classic-router path remains the SSR replacement for the excluded stock TanStack Vue `RouterServer`/`RouterClient` wrappers at the exact baseline in [the alternative-adapter diagnosis](routing-tanstack.md#vue-ssr-excluded-stock-wrappers-diagnostic-context-only). Their exported signatures are not evidence of a working Vue server/client protocol. Keep a working incumbent SSR integration; do not migrate it to those wrappers to obtain loaders or generated routes.
 
@@ -194,7 +198,7 @@ Use `component: () => import(...)` for lazy route components, not `defineAsyncCo
 
 ## URL normalization and reuse
 
-- Classic-router path params normalize to strings, or arrays for repeatable segments (`:parts+`, `:parts*`). Pass an array for every repeatable named-navigation param, even one item; use `[]` or `null` to remove an optional repeatable param. [5.5.1](https://github.com/vuejs/router/releases/tag/v5.5.1) warns on explicitly supplied scalars. A `\d+` match is still a string, not a number. Validate domain constraints separately.
+- Classic-router path params normalize to strings, or arrays for repeatable segments (`:parts+`, `:parts*`). Pass an array for every repeatable named-navigation param, even one item; use `[]` or `null` to remove an optional repeatable param. Prefer `null` to remove single optional params; `undefined` now warns in v5. Keep a repeatable param alone in its segment. A `\d+` match is still a string, not a number. Validate domain constraints separately. [5.5.1](https://github.com/vuejs/router/releases/tag/v5.5.1), [5.5.2](https://github.com/vuejs/router/releases/tag/v5.5.2).
 - Query values are `string | null | (string | null)[]`; missing keys are `undefined` at runtime. `?flag` is `null`; `?flag=` is `''`. Decide whether repeated scalar input uses first/last value or is rejected. The example intentionally takes the first and defaults invalid page numbers to 1; that is application policy, not router validation.
 - Navigate with `{ name, params }` for URL encoding. A `path` plus `params` ignores the params. Pass numbers/strings, not objects; keep secrets and non-serializable state out of URLs. `undefined` removes a query entry, `null` writes a bare key. Use `replace` for canonicalization or high-frequency filter changes when back-history entries are not wanted.
 - `router.currentRoute` is a ref outside setup (`.value`); `useRoute()` is reactive inside setup. Do not capture `const id = route.params.id` and expect updates. Watch only inputs you use, or map them through reactive route props.
@@ -320,7 +324,7 @@ Keep `scrollBehavior` explicit when the product needs a particular top/anchor/ba
 
 - Manual typed route maps (`RouteRecordInfo` + `TypesConfig.RouteNamedMap`) exist since **4.4.0**. Raw params can accept numbers while normalized params remain strings. Types are not runtime URL validation.
 - In Router 4, automatic generation comes from the separately installed `unplugin-vue-router`, whose exact installed version must be checked. `vue-router/vite` is **not** a Router-4 export.
-- In **5.5.1**, use `vue-router/vite` and `vue-router/auto-routes`; remove the old external plugin only as an intentional migration. Avoid deprecated `vue-router/auto`. Generated route names are not necessarily hand-written names: read the generated map. Include it in TypeScript; never hand-edit generated output.
+- In **5.6.1**, use `vue-router/vite` and `vue-router/auto-routes`; remove the old external plugin only as an intentional migration. Avoid deprecated `vue-router/auto`. Generated route names are not necessarily hand-written names: read the generated map. Include it in TypeScript; never hand-edit generated output.
 
 [Typed-route introduction at v4.6.4](https://github.com/vuejs/router/blob/v4.6.4/packages/docs/guide/advanced/typed-routes.md), [v5 file setup](https://router.vuejs.org/file-based-routing.md).
 
@@ -349,7 +353,7 @@ declare module 'vue-router' {
 
 ### Complete minimal v5 generated-route alternative
 
-Use these files instead of the classic entry, not alongside it. This optional **5.5.1** profile still calls classic `createRouter`: Vite supplies its records through the virtual `vue-router/auto-routes` module. Use `moduleResolution: "Bundler"` and include `src`; optionally add `vue-router/volar/sfc-route-blocks` and `vue-router/volar/sfc-typed-router` under `vueCompilerOptions.plugins`. Start Vite once (`bun run dev` with the existing Vite script) before the route-aware type check. The explicit `dts` path below generates `src/route-map.d.ts`, wiring the generated `RouteNamedMap` to `vue-router`'s `TypesConfig`. Do not keep the old generated file or legacy `unplugin-vue-router/client` reference. [Exact virtual-module declaration](https://unpkg.com/vue-router@5.5.1/vue-router-auto-routes.d.mts).
+Use these files instead of the classic entry, not alongside it. This optional **5.6.1** profile still calls classic `createRouter`: Vite supplies its records through the virtual `vue-router/auto-routes` module. The current Vite **8.4.1** / `@vitejs/plugin-vue` **6.1.1** versions satisfy the published peers with Vue **3.5.47**. Use `moduleResolution: "Bundler"` and include `src`; optionally add `vue-router/volar/sfc-route-blocks` and `vue-router/volar/sfc-typed-router` under `vueCompilerOptions.plugins`. Start Vite once (`bun run dev` with the existing Vite script) before the route-aware type check. The explicit `dts` path below generates `src/route-map.d.ts`, wiring the generated `RouteNamedMap` to `vue-router`'s `TypesConfig`. Do not keep the old generated file or legacy `unplugin-vue-router/client` reference. [Exact virtual-module declaration](https://unpkg.com/vue-router@5.6.1/vue-router-auto-routes.d.mts), [Vue plugin manifest](https://registry.npmjs.org/@vitejs/plugin-vue/6.1.1).
 
 ```ts
 // vite.config.ts
@@ -358,7 +362,7 @@ import vue from '@vitejs/plugin-vue'
 import VueRouter from 'vue-router/vite'
 
 export default defineConfig({
-  plugins: [VueRouter({ dts: 'src/route-map.d.ts' }), vue()],
+  plugins: [VueRouter({ dts: 'src/route-map.d.ts', caseSensitive: false }), vue()],
 })
 ```
 
@@ -381,15 +385,18 @@ Keep app-consumer checking separate from build-tool configuration. Add `tsconfig
 ```json
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client"]
+  },
   "include": ["src/**/*.ts", "src/**/*.vue", "src/**/*.d.ts"]
 }
 ```
 
-Run `bun run vue-tsc --noEmit -p tsconfig.app.json` for that app scope, with the base configuration's `strict: true` and `skipLibCheck: false` unchanged. This covers app consumers and the generated declaration, not type checking of `vite.config.ts`.
+Run `bun run vue-tsc --noEmit -p tsconfig.app.json` for that app scope, with the base configuration's `strict: true` and `skipLibCheck: false` unchanged. The app's `types` list replaces the base list: Vite supplies `import.meta.hot` and `import.meta.env` for the browser, while Bun's overlapping ambient declarations belong in the tooling project. This does not change the runtime used to launch the command or skip checking declarations in the app project. The check covers app consumers and the generated declaration, not `vite.config.ts`.
 
 **Historical Router 5.4.0 observation:** a full-tree TypeScript project including both the Vite config and app reported seven duplicate-declaration diagnostics. `vue-router/vite` loaded `dist/options-B1Pk0SIa.d.mts`; runtime/experimental exports loaded `dist/index-u4XkZVDG.d.ts`. Both augmented Vue's route guards, `$route`, `$router`, `RouterView`, and `RouterLink`, while the generated map augmented the runtime's `TypesConfig` only. This was distinct from the app-only check.
 
-**5.5.1 declaration inspection, not a rerun:** the Vite plugin's [options bundle](https://unpkg.com/vue-router@5.5.1/dist/options-C4lhTY1l.d.mts) and the [runtime/experimental bundle](https://unpkg.com/vue-router@5.5.1/dist/index-D2jnW06w.d.ts) still carry separate Vue augmentations for those names. Do not claim a clean combined type check or transfer the exact 5.4.0 diagnostic count to 5.5.1. Keep that optional build-tool boundary separate rather than patching vendor declarations or enabling `skipLibCheck`. The classic workbench never imports the Router Vite plugin.
+**Declaration inspection, not a rerun:** separate Vue augmentations were still present in 5.5.1, and are present in the published 5.6.1 [Vite options bundle](https://unpkg.com/vue-router@5.6.1/dist/options-YtxG0reO.d.mts) and [runtime/experimental bundle](https://unpkg.com/vue-router@5.6.1/dist/createDataLoader-BBZTGrIg.d.ts). Neither a clean combined check nor a repeat of the seven 5.4.0 diagnostics was established for 5.6.1. Keep the type-check scopes separate rather than patching vendor declarations or enabling `skipLibCheck`. The classic workbench never imports the Router Vite plugin.
 
 ```vue
 <!-- src/pages/index.vue -->
@@ -443,6 +450,7 @@ export default defineConfig({
   plugins: [
     VueRouter({
       dts: 'src/route-map.d.ts',
+      caseSensitive: false,
       extendRoute(route) {
         if (route.name === '/catalog/[id]') route.addAlias('/c/:id')
       },
@@ -454,9 +462,11 @@ export default defineConfig({
 
 For non-Vite incumbents use the exported `vue-router/unplugin/{webpack,rollup,esbuild,rolldown}` adapter appropriate to that build tool; do not rewrite its toolchain. `VueRouterAutoImports` from `vue-router/unplugin` is an optional configuration map for an **already installed** auto-import plugin, not another router or a prerequisite. Declare `definePage` as a readonly lint global when using the macro without imports. If routes do not generate, inspect `routesFolder`/extensions/filter scope; if navigation works but types fail, inspect the generated map's inclusion and restart the language server after generation.
 
-[File conventions](https://router.vuejs.org/file-based-routing/file-based-routing.md), [extension hooks and macro limitations](https://router.vuejs.org/file-based-routing/extending-routes.md), [exact plugin utilities](https://unpkg.com/vue-router@5.5.1/dist/unplugin/index.d.mts). [5.5.0](https://github.com/vuejs/router/releases/tag/v5.5.0) added experimental typed route props and the `definePage({ props: true })` transform/Volar integration; those are not required for ordinary classic props or the example above. [5.5.1](https://github.com/vuejs/router/releases/tag/v5.5.1) fixes reading quoted `definePage` keys at build time.
+[File conventions](https://router.vuejs.org/file-based-routing/file-based-routing.md), [extension hooks and macro limitations](https://router.vuejs.org/file-based-routing/extending-routes.md), [exact plugin utilities](https://unpkg.com/vue-router@5.6.1/dist/unplugin/index.d.mts). [5.5.0](https://github.com/vuejs/router/releases/tag/v5.5.0) added experimental typed route props and the `definePage({ props: true })` transform/Volar integration; those are not required for ordinary classic props. [5.5.1](https://github.com/vuejs/router/releases/tag/v5.5.1) fixes reading quoted `definePage` keys; [5.5.2](https://github.com/vuejs/router/releases/tag/v5.5.2) uses the `definePage` path override when compiling the generated matcher and strips invalid characters in param names. [5.6.1](https://github.com/vuejs/router/releases/tag/v5.6.1) unescapes static parts of parsed paths and decodes segments for the optional PascalCase route-name helper. Review regenerated names/paths if using escapes, name overrides or non-ASCII filenames.
 
-## Experimental data loaders in 5.5.1
+The v5.6 plugin warns if `caseSensitive` is unset; setting it to `false` records the current default explicitly. `caseSensitive` and `trailingSlash` affect the generated **experimental resolver**, not the classic runtime that consumes `vue-router/auto-routes`. The latter still uses its own `sensitive` and `strict` options. [Tagged generator configuration](https://github.com/vuejs/router/blob/v5.6.1/packages/docs/file-based-routing/configuration.md).
+
+## Experimental data loaders in 5.6.1
 
 Use loaders only after explicitly accepting their experimental API. They work with the stable router; adopting them does **not** require the experimental resolver. Install `DataLoaderPlugin` before the router. In the generated entry above add `import { DataLoaderPlugin } from 'vue-router/experimental'` and `app.use(DataLoaderPlugin, { router })` immediately before `app.use(router)`.
 
@@ -501,7 +511,7 @@ async function reloadItem(): Promise<void> {
 
 - `defineBasicLoader` reruns on navigation; it is not an independent normalized entity cache. The loader receives `(to, { signal })`; pass `signal` to a real cancellable service. Cancellation occurs on superseding/failed navigation. Keep side effects out of loaders; injection/store lookup must occur before the first await.
 - Pass the generated route **name** as the first argument when a loader reads that route's params; here it is `'/catalog/[id]'`, not its URL pattern. The named overload preserves inferred result data and normalized `id: string`; omitting the name gives the union of every generated route's params. This is static narrowing, not runtime validation: the catalog lookup and `reroute('/')` still reject unknown item IDs.
-- Blocking loader errors abort navigation and reach `router.onError`; `reroute(location)` throws internal navigation control and stops execution. Do not swallow it. `new NavigationResult(...)` is deprecated.
+- Blocking loader errors abort navigation and reach `router.onError`; `reroute(location)` throws internal navigation control and stops execution. Do not swallow it. The old public `NavigationResult` export was removed in [5.5.2](https://github.com/vuejs/router/releases/tag/v5.5.2).
 - `{ lazy: true }` makes a loader non-blocking: data can be undefined, errors live in its error ref, and it cannot control navigation. This differs from lazy-loading the page's JavaScript. Default staged data commits avoid exposing inconsistent partial navigation results; changing `commit` is an explicit UX decision.
 - Export loaders from lazy page modules, or explicitly declare `meta.loaders` for eager components. A loader merely imported inside setup is not automatic page discovery. Nested loaders must use the supported loader context, not start unrelated Vue reactive effects.
 
@@ -528,7 +538,7 @@ export const useCatalogSummary = defineBasicLoader(async () => {
 })
 ```
 
-`reload()` returns `Promise<void>`, uses the current route, and must not be started during an ongoing navigation. The button's disabled state **and handler check** reject a reload while this loader is busy; the handler also catches the reload promise, which can reject even when the local error ref is populated. A host with additional async guards/chunk-pending UI must gate reload against that navigation state too: a loader's `isLoading` is not a whole-navigation flag. The basic loader does **not** expose the source's invented `refetch()` method. In setup call the loader synchronously; awaiting it there can duplicate requests and confuses its two call contracts. `useIsDataLoading()` from `vue-router/experimental` reflects the navigation's loader phase, not time waiting in earlier guards/chunk loading or manual reloads; use the individual loader's `isLoading` for reload UI. [Exact reload implementation](https://unpkg.com/vue-router@5.4.0/dist/experimental/index.js).
+`reload()` returns `Promise<void>` and defaults to the current route. The button's disabled state **and handler check** reject a reload while this loader is busy; the handler also catches the reload promise, which can reject. The loader shares a pending load for the same target; that is not a whole-navigation lock. A host with additional async guards/chunk-pending UI must gate reload against that navigation state too. The basic loader does **not** expose a `refetch()` method. In setup call the loader synchronously; awaiting it there can duplicate requests and confuses its two call contracts. `useIsDataLoading()` from `vue-router/experimental` reflects the navigation's loader phase, not time waiting in earlier guards/chunk loading or manual reloads; use the individual loader's `isLoading` for reload UI. [Exact reload implementation](https://github.com/vuejs/router/blob/v5.6.1/packages/router/src/experimental/data-loaders/createDataLoader.ts).
 
 Unexpected blocking errors abort and go to `router.onError`, **not** the local error ref. A loader's `errors: [ExpectedError]` or predicate can instead permit navigation and expose a local error; then `data` may be undefined. Global `DataLoaderPlugin({ router, errors })` definitions require `errors: true` on an opting-in loader. Local `errors: false` retains abort behavior; a local list/predicate overrides global matching. Lazy/reload errors are local regardless of that expected-error filter. Never classify navigation-control exceptions as successful data. `{ server: false }` skips server loading; `{ lazy: !import.meta.env.SSR }` instead blocks SSR but not client navigation. Neither implements state serialization.
 
@@ -536,11 +546,11 @@ For stricter application error handling, augment `TypesConfig.Error` on **`'vue-
 
 For loaders defined in separate files, explicit page re-exports are simplest. The Vite-only `experimental.autoExportsDataLoaders` plugin option accepts loader-path globs to generate those exports; it is opt-in and experimental, not discovery of every setup import.
 
-[Nested loaders](https://router.vuejs.org/data-loaders/nested-loaders.md), [error policy](https://router.vuejs.org/data-loaders/error-handling.md), [exact helper/result declarations](https://unpkg.com/vue-router@5.5.1/dist/experimental/index.d.ts).
+[Nested loaders](https://router.vuejs.org/data-loaders/nested-loaders.md), [error policy](https://router.vuejs.org/data-loaders/error-handling.md), [exact helper/result declarations](https://unpkg.com/vue-router@5.6.1/dist/experimental/index.d.ts). [5.5.2](https://github.com/vuejs/router/releases/tag/v5.5.2) isolates the nested-loader context on SSR runtimes with async context support; this does not create request-local app/providers automatically or implement payload hydration.
 
 ### Colada cache alternative
 
-Use `defineColadaLoader` instead of the basic loader when [Pinia Colada](pinia-colada.md) owns server state. The optional profile's published peer ranges intersect at Router **5.5.1**, Vue **3.5.46**, Pinia **4.1.0**, and Colada **1.4.9**. [Colada's metadata](https://registry.npmjs.org/@pinia%2fcolada/1.4.9) requires Vue `^3.5.41` and Pinia `^2.2.6 || ^3.0.0 || ^4.0.2`; Pinia requires its own `@vue/devtools-api` peer. For this profile only, add the cache and its peers to the Vue/Router installation:
+Use `defineColadaLoader` instead of the basic loader when [Pinia Colada](pinia-colada.md) owns server state. The optional profile's published peers intersect at Router **5.6.1**, Vue **3.5.47**, Pinia **4.1.0**, and Colada **1.4.9**. [Router's optional Colada peer](https://registry.npmjs.org/vue-router/5.6.1) is `^1.4.9`; **1.4.9** is the newest stable eligible 1.x, and **2.0.0** is outside that range. [Colada's metadata](https://registry.npmjs.org/@pinia/colada/1.4.9) requires Vue `^3.5.41` and Pinia `^2.2.6 || ^3.0.0 || ^4.0.2`; Pinia requires its own `@vue/devtools-api` peer. For this profile only, add the cache and its peers to the Vue/Router installation:
 
 ```sh
 bun add --exact pinia@4.1.0 @vue/devtools-api@8.2.1 @pinia/colada@1.4.9
@@ -548,7 +558,7 @@ bun add --exact pinia@4.1.0 @vue/devtools-api@8.2.1 @pinia/colada@1.4.9
 
 Install Pinia → `PiniaColada` with options → `DataLoaderPlugin` → router. Do not install two data-loader implementations for the same result. These pins and imports are source-checked, not a runtime/SSR compatibility result.
 
-The following **replacement normal-script block** for the catalog page reuses its setup/template. The key is passed to Colada; cache invalidation must use the same key. Real server-state use replaces the explicitly local query with an application-owned decoded service call.
+The following **replacement normal-script block** for the catalog page reuses its setup/template. Since [Router 5.6.0](https://github.com/vuejs/router/releases/tag/v5.6.0), the second argument after the route name is a **function returning Colada query options**, not an object with route-aware `key` and `query` callbacks. Loader policies such as `lazy`, `server`, and `errors` go in the last argument. Keep the factory pure: it may run more than once for a route. The key is passed to Colada, so cache invalidation must use the same key. Replace the explicitly local query with an application-owned decoded service call for real server state.
 
 ```vue
 <script lang="ts">
@@ -556,23 +566,28 @@ import { defineColadaLoader } from 'vue-router/experimental/pinia-colada'
 import { reroute } from 'vue-router/experimental'
 
 const catalog = new Map([['1', { id: '1', title: 'Vue routing' }]])
-export const useCatalogItem = defineColadaLoader('/catalog/[id]', {
-  key: to => ['catalog', String(to.params.id)],
-  query: async to => {
-    const item = catalog.get(String(to.params.id))
-    if (!item) reroute('/')
-    return item
-  },
-  staleTime: 10_000,
+export const useCatalogItem = defineColadaLoader('/catalog/[id]', to => {
+  const id = to.params.id
+  return {
+    key: ['catalog', id],
+    query: async () => {
+      const item = catalog.get(id)
+      if (!item) reroute('/')
+      return item
+    },
+    staleTime: 10_000,
+  }
 })
 </script>
 ```
 
-Colada owns freshness/deduplication/invalidation; `refresh` observes staleness, `refetch` forces work. Include every result-changing input and user/tenant scope in cache keys. Do not mirror results in an application store. Route tracking is not authorization or complete key design. SSR must serialize/hydrate the Colada cache using its documented protocol; a loader `key` alone is not an SSR implementation. Basic-loader SSR documentation is incomplete; do not promise production SSR parity from its type signatures. [Loader contracts](https://router.vuejs.org/data-loaders/defining-loaders.md), [Colada loader](https://router.vuejs.org/data-loaders/colada.md), [loader SSR boundary](https://router.vuejs.org/data-loaders/ssr.md).
+For real I/O, `query: ({ signal }) => …` receives **Colada's** cancellation signal. The options factory's second argument instead carries the navigation's `signal`, which can be absent outside navigation; use that signal only for work that must end with that navigation. Do not throw control flow from the synchronous options factory; the example calls `reroute()` inside the async query. A reusable `defineQueryOptions` factory can be returned from the loader when its request and key contracts match. [Exact Colada loader contract](https://github.com/vuejs/router/blob/v5.6.1/packages/docs/data-loaders/colada/index.md).
+
+Colada owns freshness/deduplication/invalidation; `refresh` observes staleness and `refetch` forces work. Include every result-changing input and user/tenant scope in cache keys. Do not mirror results in an application store. Route tracking is not authorization or complete key design. SSR must serialize/hydrate the Colada cache using its documented protocol; a loader `key` alone is not an SSR implementation. Basic-loader SSR documentation is incomplete; do not promise production SSR parity from its type signatures. [Loader contracts](https://router.vuejs.org/data-loaders/defining-loaders.md), [loader SSR boundary](https://router.vuejs.org/data-loaders/ssr.md).
 
 ## Experimental resolver and param parsers
 
-Separate opt-in: use `experimental_createRouter` and its own `RouterLink`/`useLink` from `vue-router/experimental`, generated `resolver` from `vue-router/auto-resolver`, and `RouterView` from `vue-router`. Enable `experimental: { paramParsers: true }` in the **5.5.1** VueRouter plugin. This replaces the classic `createRouter({ routes })` matching layer; do not mount both. Import the components locally (replace the sample index page's classic `RouterLink` import), or register them explicitly; this router does not install them globally. Its fixed resolver has no classic `addRoute`/`removeRoute` API. Upstream limits it to testing/feedback, not production.
+Separate opt-in: use `experimental_createRouter` and its own `RouterLink`/`useLink` from `vue-router/experimental`, generated `resolver` from `vue-router/auto-resolver`, and `RouterView` from `vue-router`. Enable `experimental: { paramParsers: true }` in the **5.6.1** VueRouter plugin. This replaces the classic `createRouter({ routes })` matching layer; do not mount both. Import the components locally (replace the sample index page's classic `RouterLink` import), or register them explicitly; this router does not install them globally. Its fixed resolver has no classic `addRoute`/`removeRoute` API. Upstream limits it to testing/feedback, not production. The separate `vue-router/experimental/vapor` export imports Vue 3.6 Vapor APIs; do not use it with the Vue 3.5.47 baseline. [Published Vapor entry](https://unpkg.com/vue-router@5.6.1/dist/experimental/vapor.js).
 
 Contextual replacement for the generated entry (keep `createApp`, `h`, `RouterView`, `createWebHistory`, and the app bootstrap; remove the classic `createRouter` and `vue-router/auto-routes` imports):
 
@@ -593,7 +608,8 @@ declare module 'vue-router' {
 - Custom parser modules in `src/params` export `parser = defineParamParser<T>({ get, set })`. `get` validates, `set` serializes. `miss()` rejects the match and can let a catch-all match; it is not an auth redirect. `defineParamParserRaw` owns null/array handling; `defineHashParamParser` owns the single hash value. Standard Schema parsing is one-way; provide an explicit reversible `set` for values not correctly serialized by `String(value)`.
 - Query shape **differs** from the classic router: [5.4.0](https://github.com/vuejs/router/releases/tag/v5.4.0) normalized all default query values to arrays. A bare key is `[null]`, an absent key is `undefined`; navigate with arrays. Query `format: 'value'` selects the last repeated entry; `'array'` preserves entries. [5.5.0](https://github.com/vuejs/router/releases/tag/v5.5.0) warns if a declared query param in `params` overrides a conflicting raw `query` value. Supply a declared value through `params`, not both.
 - Keep parser defaults, requiredness, named-navigation validation, query/hash behavior, and generated type augmentation aligned. `definePage` is a build-time macro; it cannot close over setup-local runtime variables. Treat generated types and resolver as a versioned pair.
-- [5.5.1](https://github.com/vuejs/router/releases/tag/v5.5.1) resolves relative object locations against the current route and warns if used before initial navigation. Start with an absolute/named location. It also stops creating full stacks for ordinary match misses; use `miss(reason?)` for rejected input, not generic exceptions or stack inspection.
+- [5.5.1](https://github.com/vuejs/router/releases/tag/v5.5.1) resolves relative object locations against the current route and warns if used before initial navigation. Start with an absolute/named location. For a query-only relative location, the resolver merges query keys; pass `[]` to remove a raw key, or use a named location with explicit params/query to replace the query. [5.5.2](https://github.com/vuejs/router/releases/tag/v5.5.2) omits empty arrays from normalized queries, types absent keys as `undefined`, and normalizes string locations with `new URL()`; object `path` values still need encoding. Use `miss(reason?)` for rejected input, not generic exceptions or stack inspection.
+- [5.5.3](https://github.com/vuejs/router/releases/tag/v5.5.3) added plugin `caseSensitive`; [5.6.0](https://github.com/vuejs/router/releases/tag/v5.6.0) defaults it to `false` with an unset warning and adds `trailingSlash: 'never' | 'always' | 'ignore'` (default `'never'`). With `'ignore'`, both slash forms match and generated paths omit the slash. This is matching and URL generation, not redirection; catch-alls are unaffected. [5.6.1](https://github.com/vuejs/router/releases/tag/v5.6.1) handles this policy in the static path matcher as well and exposes `compileFilePathMatcher`, `compileStringPathMatcher`, and `comparePathScore` from `vue-router/unplugin` for custom fixed-resolver generation. These are not needed for ordinary file generation or classic `createRouter`.
 
 For example, this complete `src/params/date.ts` module supports `[day=date].vue` on the experimental resolver. The filename registers parser `date`; automatic wrappers handle optional/repeated values, while raw parsers must implement those shapes themselves:
 
@@ -612,7 +628,7 @@ export const parser = defineParamParser<Date>({
 
 This accepts JavaScript date parsing and canonicalizes to an ISO timestamp; a date-only/calendar domain needs a stricter codec. Named navigation must pass `Date` values for this parser, not a string merely cast to that type. Keep `_ParamParsers`/`_RouteFileInfoMap` generated rather than hand-editing internal configuration slots.
 
-[Experimental resolver at v5.5.1](https://github.com/vuejs/router/blob/v5.5.1/packages/docs/experimental/router-resolver.md), [param-parser contract](https://github.com/vuejs/router/blob/v5.5.1/packages/docs/experimental/param-parsers.md), [exact experimental declarations](https://unpkg.com/vue-router@5.5.1/dist/experimental/index.d.ts).
+[Experimental resolver at v5.6.1](https://github.com/vuejs/router/blob/v5.6.1/packages/docs/experimental/router-resolver.md), [param-parser contract](https://github.com/vuejs/router/blob/v5.6.1/packages/docs/experimental/param-parsers.md), [exact experimental declarations](https://unpkg.com/vue-router@5.6.1/dist/experimental/index.d.ts).
 
 ## Incumbent migrations
 
@@ -621,19 +637,19 @@ Migrate only when requested, across configuration, runtime imports, virtual modu
 - **Router 3 → 4/5:** replace `new VueRouter`/`mode` with `createRouter` plus explicit history; `*` with `/:pathMatch(.*)*`; `onReady` with `isReady`; `currentRoute` reads with `.value`; `x/y` scroll coordinates with `left/top`; `addRoutes` with `addRoute`. Removed `router.app` requires explicitly passing the app/provider. Revisit RouterView transition/KeepAlive slots and legacy `RouterLink` APIs rather than mechanically preserving removed props.
 - **Router 4 classic → 5:** [5.0.0](https://github.com/vuejs/router/releases/tag/v5.0.0) merged the file-routing plugin into the package while preserving classic route records and history APIs. Its IIFE build no longer bundles `@vue/devtools-api`; do not infer that the ordinary bundler build lost devtools. Check peers and the later matcher/scroll changes above, but do not add file generation, loaders, or the resolver to a classic app just to upgrade.
 - **External unplugin → bundled v5:** plugin import → `vue-router/vite` (or its matching unplugin adapter); utilities → `vue-router/unplugin`; generated records → `vue-router/auto-routes`; loaders → `vue-router/experimental` or `/experimental/pinia-colada`; Volar paths → `vue-router/volar/...`. Remove old `unplugin-vue-router/client` references, old generated-map inclusion when relocating it, and the obsolete dependency only after all callers migrate. Keep exactly one generated map/router registration. Deprecated `vue-router/auto` is not a compatibility plan.
-- **Experimental upgrades:** `reroute` replaces `NavigationResult`; removed `selectNavigationResult` has no current installation recipe. Keep this ESM-only opt-in surface separate from classic CJS consumers. Compare the exact pinned experimental declarations; do not treat old release-note features as additional new APIs to install.
+- **Experimental upgrades:** `reroute` replaces the removed public `NavigationResult`; removed `selectNavigationResult` has no current installation recipe. Migrate Colada loaders to the query-options factory form before adopting v5.6, without changing the cache's major version. Keep this ESM-only opt-in surface separate from classic CJS consumers. Compare the exact pinned experimental declarations; do not treat old release-note features as additional new APIs to install.
 
 [Official v3 migration](https://router.vuejs.org/guide/migration/index.html), [official v5 migration](https://router.vuejs.org/guide/migration/v4-to-v5.md).
 
 ## Verification boundary
 
-The classic entry and generated-route files are standalone alternatives within a configured Vite app. Service-injected async UI, access installer, and loader/resolver alternatives are explicitly contextual. The bundled [workbench](../assets/example-app/package.json) targets Router **5.5.1** only on the classic route-record path. The [October 2026 historical verification register](../assets/verification.json) records the previous workbench on Vue **3.5.44** / Router **4.6.4**, and scoped **5.4.0** runtime exercises; those and the standalone 5.4.0 declaration findings are not reruns on 5.5.1. The prepared source's **5.3.1** was not the active baseline. The optional 5.5.1 examples are source-checked; compiler/type success would not establish browser navigation, request isolation, or server authorization.
+The classic entry and generated-route files are standalone alternatives within a configured Vite app. Service-injected async UI, access installer, and loader/resolver alternatives are explicitly contextual. The bundled [workbench](../assets/example-app/package.json) targets Router **5.6.1** only on the classic route-record path. The [October 2026 historical verification register](../assets/verification.json) records the previous workbench on Vue **3.5.44** / Router **4.6.4**, and scoped **5.4.0** runtime exercises; those and the standalone 5.4.0 declaration findings are not reruns on 5.6.1. The prepared source's **5.3.1** was not the active baseline. The optional 5.6.1 examples are source-checked; compiler/type success would not establish browser navigation, request isolation, or server authorization.
 
 An integrating agent should check direct/deep-link reloads and base paths; initial SSR/client URL agreement; param/query changes on a reused page; repeatable/invalid inputs; guard loops, denial and injected readiness; rapid A→B navigation and stale results; aborted/duplicated navigation; missing chunks; back/forward/hash scroll; focus and announcements; generated types after page renames; cache invalidation/auth-scope changes; and per-request isolation.
 
 ## Sources
 
-- [Vue Router 5.5.1 registry contract](https://registry.npmjs.org/vue-router/5.5.1), [4.6.5 registry contract](https://registry.npmjs.org/vue-router/4.6.5), [historical 5.4.0 registry contract](https://registry.npmjs.org/vue-router/5.4.0).
+- [Vue Router 5.6.1 registry contract](https://registry.npmjs.org/vue-router/5.6.1), [4.6.5 registry contract](https://registry.npmjs.org/vue-router/4.6.5), [historical 5.4.0 registry contract](https://registry.npmjs.org/vue-router/5.4.0).
 - [Versioned Router-4 guards](https://github.com/vuejs/router/blob/v4.6.4/packages/docs/guide/advanced/navigation-guards.md), [typed routes](https://github.com/vuejs/router/blob/v4.6.4/packages/docs/guide/advanced/typed-routes.md), [navigation](https://github.com/vuejs/router/blob/v4.6.4/packages/docs/guide/essentials/navigation.md).
 - [Current migration](https://router.vuejs.org/guide/migration/v4-to-v5.html), [file routing](https://router.vuejs.org/file-based-routing.md), [meta](https://router.vuejs.org/guide/advanced/meta.html), [navigation failures](https://router.vuejs.org/guide/advanced/navigation-failures.html).
-- [Experimental loader setup](https://router.vuejs.org/data-loaders.md), [cancellation](https://router.vuejs.org/data-loaders/load-cancellation.md), [5.5.1 Colada declarations](https://unpkg.com/vue-router@5.5.1/dist/experimental/pinia-colada.d.ts).
+- [Experimental loader setup](https://router.vuejs.org/data-loaders.md), [cancellation](https://router.vuejs.org/data-loaders/load-cancellation.md), [5.6.1 Colada declarations](https://unpkg.com/vue-router@5.6.1/dist/experimental/pinia-colada.d.ts).

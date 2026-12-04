@@ -11,6 +11,6 @@
     "format": "bun --bun biome format --write"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8"
+    "@biomejs/biome": "2.6.10"
   }
 }

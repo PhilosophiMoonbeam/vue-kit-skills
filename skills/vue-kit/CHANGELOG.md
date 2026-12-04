@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 2026-12-04 — Compatible dependency refresh
+
+- The workbench and lab now share Vue **3.5.47**, Vite **8.4.1** and plugin-vue **6.1.1**. The workbench also moves to Vuetify **4.3.6** and classic Vue Router **5.6.1**. All three Bun lockfiles are refreshed; contributor linting uses **Biome 2.6.10**.
+- The [runnable Nuxt catalogue](references/nuxt.md) moves to **4.7.1** on Nitro 2. The [OpenVue adoption profile](references/openvue-setup.md) moves to **1.2.0**, separate from the original **1.0.0** corpus. The [Router Colada recipe](references/routing.md#colada-cache-alternative) uses the query-options factory and retains Colada **1.4.9** because Router's peer range excludes **2.0.0**.
+- Bun **1.4.5**, TypeScript **6.0.3** and **vue-tsc 3.3.14** remain the runnable defaults. TypeScript 7 does not supply the compiler entry this SFC checker needs. See [scoped verification](assets/verification.json) for consumer checks and their limits. Historical profiles and native device receipts keep their original version boundaries.
+
 ### 2026-11-22 — Compatible dependency refresh and Bun-native paths
 
 - Updated the [workbench pins](references/setup-tooling.md#exact-example-baseline-and-api-status) to Vue **3.5.46**, Vuetify **4.3.4**, classic Vue Router **5.5.1** and ESM Pinia **4.1.0** with its explicit `@vue/devtools-api` **8.2.1** peer. The workbench and lab share Vue, Vite **8.3.8**, plugin-vue **6.0.11** and `@types/bun` **1.4.5**; Core/Three r187 graphics pins are unchanged. The owning references separate [Router 4→5 migration](references/routing.md#versions-and-api-status), [Pinia 3→4 compatibility](references/state.md#version-and-selection-boundary) and opt-in profiles from the bundled graph.

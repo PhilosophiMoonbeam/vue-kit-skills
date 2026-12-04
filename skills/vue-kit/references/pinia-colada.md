@@ -4,7 +4,9 @@ Read for `@pinia/colada` setup, reactive queries, cache actions, mutations, pagi
 
 In Nuxt, start with [Nuxt data ownership](nuxt.md#data-payload-and-cancellation) and select the official Colada module only when a query cache is needed; [Nuxt integrations](nuxt-integrations.md) owns that setup. Do not paste the standalone app-install or custom-server serialization helpers below into Nuxt, and do not give Colada and `useFetch`/`useAsyncData` independent ownership of the same result.
 
-**Current standalone baseline:** `@pinia/colada` **1.4.9**, Vue **3.5.46**, Pinia **4.1.0**, and its required `@vue/devtools-api` **8.2.1** peer. Colada peers on Vue `^3.5.41` and Pinia `^2.2.6 || ^3.0.0 || ^4.0.2`; Pinia peers on Vue `^3.5.11`, `@vue/devtools-api ^8.2.1`, and optional TypeScript `>=5.6.0`. Pinia's required peer is not the optional Colada devtools package. [Colada metadata](https://registry.npmjs.org/@pinia/colada/1.4.9), [Pinia metadata](https://registry.npmjs.org/pinia/4.1.0), [exact declarations](https://unpkg.com/@pinia/colada@1.4.9/dist/index.d.mts).
+**Selected 1.x baseline:** `@pinia/colada` **1.4.9**, Vue **3.5.47**, Pinia **4.1.0**, and Pinia's required `@vue/devtools-api` **8.2.1** peer. Colada peers on Vue `^3.5.41` and Pinia `^2.2.6 || ^3.0.0 || ^4.0.2`; Pinia peers on Vue `^3.5.11`, `@vue/devtools-api ^8.2.1`, and optional TypeScript `>=5.6.0`. Pinia's required peer is not the optional Colada devtools package. [Colada metadata](https://registry.npmjs.org/@pinia/colada/1.4.9), [Pinia metadata](https://registry.npmjs.org/pinia/4.1.0), [exact declarations](https://unpkg.com/@pinia/colada@1.4.9/dist/index.d.mts).
+
+**Why retain 1.4.9:** it is the newest stable 1.x admitted by the [Vue Router 5.6.1 optional Colada peer](https://registry.npmjs.org/vue-router/5.6.1) (`^1.4.9`) and also satisfies the Nuxt module's `>=1.4.9` peer. Pin **1.4.9** in these shared recipes; the broader Nuxt range is not a reason to resolve a different major. See [Colada's published versions](https://registry.npmjs.org/@pinia/colada) and the [Router loader integration](routing.md#colada-cache-alternative).
 
 ## Choose and assign ownership
 
@@ -355,7 +357,7 @@ export function useTenantFeed(tenant: Readonly<Ref<string>>, service: FeedReader
 
 Queries called in a component register `onServerPrefetch` internally and await enabled queries during SSR. `ssrCatchError` defaults to false; choose the render/HTTP error policy deliberately rather than silently presenting failed data as a successful prefetch. A lazy `enabled: false` query is not fetched on the server.
 
-Complete **standalone custom-server** query-cache helper, not a Nuxt plugin. Optional **`devalue@6.0.3`** exports **named** `stringify` and `parse`, not a default object. [Exact serializer exports](https://unpkg.com/devalue@6.0.3/src/index.js). The app supplies its root; this helper covers body HTML and the Colada payload, not HTTP or unrelated Pinia state. If head resolution reads live query data, finish it within the same request before the `finally` cleanup; do not try to render query-backed head from a cleared cache.
+Complete **standalone custom-server** query-cache helper, not a Nuxt plugin. Optional **`devalue@6.0.4`** exports **named** `stringify` and `parse`, not a default object. [Exact serializer exports](https://unpkg.com/devalue@6.0.4/src/index.js). [6.0.4](https://github.com/sveltejs/devalue/releases/tag/v6.0.4) adds a fallback where `String.prototype.isWellFormed` is unavailable; the helper's imports and payload boundary stay the same. The app supplies its root; this helper covers body HTML and the Colada payload, not HTTP or unrelated Pinia state. If head resolution reads live query data, finish it within the same request before the `finally` cleanup; do not try to render query-backed head from a cleared cache.
 
 ```ts
 import { createSSRApp, type Component } from 'vue'
@@ -424,7 +426,7 @@ export function restoreColadaApp(
 - Stop protected consumers on logout/principal change, cancel pending work, remove private entries and clear persisted private caches before the next identity can consume them. Tenant-key separation alone is not server authorization or protection against a mismatched SSR payload.
 - **Nuxt boundary:** [Nuxt integrations](nuxt-integrations.md) owns this setup. `@pinia/colada-nuxt@1.2.1` requires Colada `>=1.4.9`, depends on `@nuxt/kit ^4.6.2`, and has an optional `@pinia/colada-devtools ^2.1.0` peer. Its server plugin serializes to `payload.pinia_colada`, removes only the duplicate query store from a shallow copy of the Pinia payload, and leaves the live request cache available for query-backed SSR head resolution. Do not add a duplicate standalone helper or wrap the same query in `useFetch`/`useAsyncData`. For shared `defineQuery` files follow upstream guidance to import `useRoute` from `vue-router`. This is a source-checked module contract, not a new SSR/SSG/hydration run. [Module release](https://github.com/posva/pinia-colada/releases/tag/@pinia%2Fcolada-nuxt%401.2.1), [exact module metadata](https://registry.npmjs.org/@pinia/colada-nuxt/1.2.1), [published runtime plugin](https://unpkg.com/@pinia/colada-nuxt@1.2.1/dist/runtime/plugin.js).
 
-[SSR guide](https://pinia-colada.esm.dev/guide/ssr.md), [exact serializer implementation](https://unpkg.com/@pinia/colada@1.4.9/dist/index.mjs), [devalue metadata](https://registry.npmjs.org/devalue/6.0.3).
+[SSR guide](https://pinia-colada.esm.dev/guide/ssr.md), [exact serializer implementation](https://unpkg.com/@pinia/colada@1.4.9/dist/index.mjs), [devalue metadata](https://registry.npmjs.org/devalue/6.0.4).
 
 ## Plugins and migration boundaries
 
@@ -491,6 +493,8 @@ For entry extensions, subscribe to `extend(entry)`, create reactive fields insid
 
 ### Incumbent migration and compatibility
 
+**Colada 2.0.0 is a separate migration, not selected here.** Its [release](https://github.com/posva/pinia-colada/releases/tag/v2.0.0) changes `invalidateQueries` so refetch failures no longer reject the call. Revisit reconciliation error reporting (including the `try`/`catch` examples above) rather than treating a fulfilled invalidation as proof that fresh data loaded. Streaming and mutation cancellation are new 2.x APIs, not part of these 1.x recipes. Do not override Router 5.6.1's `^1.4.9` peer to install 2.x.
+
 | Existing code | Native 1.4.9 action |
 | --- | --- |
 | `useQuery(options, paramsGetter)` | `useQuery(() => options(paramsGetter()))`; do not eagerly snapshot reactive params. |
@@ -535,6 +539,6 @@ For component tests use fresh real `createPinia()` with `PiniaColada` (supply th
 - [Colada 1.4.9 metadata](https://registry.npmjs.org/@pinia/colada/1.4.9); [exact types](https://unpkg.com/@pinia/colada@1.4.9/dist/index.d.mts); [exact runtime](https://unpkg.com/@pinia/colada@1.4.9/dist/index.mjs); [Pinia 4.1.0 metadata](https://registry.npmjs.org/pinia/4.1.0).
 - [Queries](https://pinia-colada.esm.dev/guide/queries.md); [reusable queries](https://pinia-colada.esm.dev/advanced/reusable-queries.md); [keys](https://pinia-colada.esm.dev/guide/query-keys.md); [query cache](https://pinia-colada.esm.dev/advanced/query-cache.md).
 - [Mutations](https://pinia-colada.esm.dev/guide/mutations.md); [optimistic updates](https://pinia-colada.esm.dev/guide/optimistic-updates.md); [invalidation](https://pinia-colada.esm.dev/guide/query-invalidation.md); [pagination](https://pinia-colada.esm.dev/guide/paginated-queries.md); [infinite queries](https://pinia-colada.esm.dev/guide/infinite-queries.md).
-- [SSR](https://pinia-colada.esm.dev/guide/ssr.md); [Nuxt](https://pinia-colada.esm.dev/nuxt.md); [Nuxt module 1.2.1 metadata](https://registry.npmjs.org/@pinia/colada-nuxt/1.2.1); [devalue 6.0.3 metadata](https://registry.npmjs.org/devalue/6.0.3).
+- [SSR](https://pinia-colada.esm.dev/guide/ssr.md); [Nuxt](https://pinia-colada.esm.dev/nuxt.md); [Nuxt module 1.2.1 metadata](https://registry.npmjs.org/@pinia/colada-nuxt/1.2.1); [devalue 6.0.4 metadata](https://registry.npmjs.org/devalue/6.0.4).
 - [Retry 1.0.3](https://registry.npmjs.org/@pinia/colada-plugin-retry/1.0.3); [delay 0.2.1](https://registry.npmjs.org/@pinia/colada-plugin-delay/0.2.1); [auto-refetch 0.2.7](https://registry.npmjs.org/@pinia/colada-plugin-auto-refetch/0.2.7); [cache persister 1.1.3](https://registry.npmjs.org/@pinia/colada-plugin-cache-persister/1.1.3); [devtools 2.1.0](https://registry.npmjs.org/@pinia/colada-devtools/2.1.0).
 - [Plugin authoring](https://pinia-colada.esm.dev/plugins/writing-plugins.md); [compatibility plugin 0.1.0](https://registry.npmjs.org/@pinia/colada-plugin-tanstack-compat/0.1.0); [1.x migration rule](https://unpkg.com/@pinia/colada@1.4.9/codemods/rules/migration-0-21-to-1-0.yaml); [options-grouping rule](https://unpkg.com/@pinia/colada@1.4.9/codemods/rules/migration-0-13-to-0-14.yaml).

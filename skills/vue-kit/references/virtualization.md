@@ -4,15 +4,15 @@ Read when profiling identifies excessive list/table DOM, not merely because the 
 
 ## Version and adapter boundary
 
-Current stable pair (source-reviewed): **`@tanstack/vue-virtual@3.13.54`**, depending exactly on **`@tanstack/virtual-core@3.19.13`**; Vue peer `^2.7.0 || ^3.0.0`. Examples target Vue **3.5.46**. Import `useVirtualizer`/`useWindowVirtualizer` from **`@tanstack/vue-virtual`**, not a React adapter. Both hooks return a `Ref<Virtualizer>`: use `.value` in script; templates unwrap it. [Registry](https://registry.npmjs.org/@tanstack/vue-virtual/3.13.54), [published adapter](https://unpkg.com/@tanstack/vue-virtual@3.13.54/src/index.ts).
+Current stable pair (source-reviewed): **`@tanstack/vue-virtual@3.13.58`**, depending exactly on **`@tanstack/virtual-core@3.19.17`**; Vue peer `^2.7.0 || ^3.0.0`. Examples target Vue **3.5.47**. Import `useVirtualizer`/`useWindowVirtualizer` and re-exported core helpers such as `defaultRangeExtractor` from **`@tanstack/vue-virtual`**, not a React adapter. Both hooks return a `Ref<Virtualizer>`: use `.value` in script; templates unwrap it. [Registry](https://registry.npmjs.org/@tanstack/vue-virtual/3.13.58), [published adapter](https://unpkg.com/@tanstack/vue-virtual@3.13.58/src/index.ts).
 
 `useVirtual`/`size`/`parentRef` belong to the old v2 interface, not v3. Core capabilities can advance independently of the Vue adapter minor version; inspect the installed core version before adopting newer options.
 
 ```sh
-bun add --exact vue@3.5.46 @tanstack/vue-virtual@3.13.54
+bun add --exact vue@3.5.47 @tanstack/vue-virtual@3.13.58
 ```
 
-In the reviewed patch interval, the Vue adapter now detaches its observers when the scroll element becomes `null`; the core improves Android touch-fling interruption, clamping after list shrink, RTL programmatic writes and ResizeObserver batching. Use the built-in observer/scroll bindings before adding application workarounds, and verify these scenarios on the intended browsers. [Vue observer fix](https://github.com/TanStack/virtual/releases/tag/%40tanstack/vue-virtual%403.13.51), [core RTL/current-measurement fix](https://github.com/TanStack/virtual/releases/tag/%40tanstack/virtual-core%403.19.11), [core snapshot/batching fix](https://github.com/TanStack/virtual/releases/tag/%40tanstack/virtual-core%403.19.13).
+Earlier patches detached the Vue adapter's observers when the scroll element becomes `null` and improved core handling of Android touch-fling interruption, clamping after list shrink, RTL programmatic writes, and ResizeObserver batching. The **3.13.58** adapter moves to core **3.19.17** without changing the Vue hook signatures. Use the built-in observer/scroll bindings before adding workarounds and verify behavior on the intended browsers. [Vue observer fix](https://github.com/TanStack/virtual/releases/tag/%40tanstack/vue-virtual%403.13.51), [core RTL/current-measurement fix](https://github.com/TanStack/virtual/releases/tag/%40tanstack/virtual-core%403.19.11), [core snapshot/batching fix](https://github.com/TanStack/virtual/releases/tag/%40tanstack/virtual-core%403.19.13), [Vue 3.13.58 release](https://github.com/TanStack/virtual/releases/tag/%40tanstack/vue-virtual%403.13.58).
 
 ## Geometry contract
 
@@ -137,9 +137,12 @@ onMounted(() => { mounted.value = true })
 
 `measureElement` uses ResizeObserver for subsequent item-size changes. Do not repeatedly call `measure()` every render: it clears measurement caches and can cause jumps. Call `measure()` intentionally after a global geometry change that cannot be detected adequately, then let item observers rebuild measurements. Never apply both `resizeItem` and `measureElement` to the same item. Avoid smooth scrolling with dynamically measured items; changing positions undermine the target. Test images, web-font loading, zoom, and narrow widths, not just initial text dimensions.
 
+Core **3.19.15** cleans up detached rows after Vue clears a measurement ref while shrinking the list; keep forwarding `null` to `measureElement`. Core **3.19.17** re-observes a node passed to `measureElement` under a new key and fixes `resizeItem()` immediately after `measure()` so it uses the cleared layout. Neither fix removes the need for stable keys or `data-index`. [Core 3.19.15 release](https://github.com/TanStack/virtual/releases/tag/%40tanstack/virtual-core%403.19.15), [core 3.19.17 release](https://github.com/TanStack/virtual/releases/tag/%40tanstack/virtual-core%403.19.17).
+
 ## Window scrolling, grids, and tables
 
 - `useWindowVirtualizer` supplies window scroll observation and an SSR-safe scroll-element getter. The default initial offset reads `scrollX` for horizontal lists (fixed in **3.13.53**), `scrollY` for vertical lists, and zero on the server. Do not override the window bindings with element observers. [Vue 3.13.53 release](https://github.com/TanStack/virtual/releases/tag/%40tanstack/vue-virtual%403.13.53).
+- Since core **3.19.14**, `initialOffset` accepts either a number or `(instance) => number`. A zero-argument callback still works, but do not call offset-dependent methods such as `getVirtualItems()` from inside it: that re-enters offset initialization. The Vue hook's default above does not need an override. [Core 3.19.14 change](https://github.com/TanStack/virtual/commit/4f32cb3168dc3beaa30c91535466d6c0d3844e31).
 - Content above a window-scrolled list needs a measured **`scrollMargin`**. For absolute positioning relative to the list, subtract `options.scrollMargin` from each item's `start`; recalculate the margin when preceding layout changes, not just on the first mount. Do not confuse it with `paddingStart`, which adds virtual content space.
 - Horizontal lists set `horizontal: true`, size the spacer width, and translate X. Two-dimensional grids require row and column virtualizers plus explicit cell geometry. Variable-height rows and columns are not interchangeable with fixed-size grid formulas.
 - With TanStack Table, derive `rows` from `table.getRowModel().rows`; set virtual count to that length and keys to `rows[index].id`. Sorting/filtering must change the virtualizer's ordering and key mapping together.
@@ -160,11 +163,11 @@ These are application design requirements, not automatic TanStack guarantees:
 
 DOM dimensions do not exist on the server. The example keeps `enabled: false` until mount so server and first client output agree; the initial noninteractive boundary is intentional. If records are essential server-rendered content, render a useful paginated/nonvirtual view instead of an empty spacer. Alternatively, use deterministic `initialRect` and `initialOffset` only when the server/client can share those assumptions. Never read `window` during universal setup. Nuxt's `<ClientOnly>` is a Nuxt boundary, not a Vue SPA primitive.
 
-Hidden/zero-sized containers must be reobserved/recomputed when shown. `enabled: false` pauses work; it is not proof of preserved measurements across every lifecycle. Core **3.19.13** includes newer capabilities such as end anchoring and `takeSnapshot`; do not copy these into older installed core releases. For restoration, preserve both measurement data and offset under stable IDs and the same layout assumptions. For chat, follow appends only if the reader is already at the end; do not pull a reader away from history. [Core changelog](https://github.com/TanStack/virtual/blob/main/packages/virtual-core/CHANGELOG.md), [chat guide](https://tanstack.com/virtual/latest/docs/chat).
+Hidden/zero-sized containers must be reobserved/recomputed when shown. `enabled: false` pauses work; it is not proof of preserved measurements across every lifecycle. The pinned core supports end anchoring and `takeSnapshot`; check declarations before using these APIs on an older installation. For restoration, preserve both measurement data and offset under stable IDs and the same layout assumptions. For chat, follow appends only if the reader is already at the end; do not pull a reader away from history. [Pinned declarations](https://unpkg.com/@tanstack/virtual-core@3.19.17/dist/esm/index.d.ts), [chat guide](https://tanstack.com/virtual/latest/docs/chat).
 
 ### End-anchored chat and streaming
 
-Core **3.19.13** supports this directly. Reuse the complete dynamic-row example's scroll container, measuring refs, spacer, and block layout; replace its data with the application-owned message sequence. Spread this complete option fragment into the existing computed options (`...chatOptions`); it is not a transport implementation:
+The pinned core supports this directly. Reuse the complete dynamic-row example's scroll container, measuring refs, spacer, and block layout; replace its data with the application-owned message sequence. Spread this complete option fragment into the existing computed options (`...chatOptions`); it is not a transport implementation:
 
 ```ts
 const chatOptions = {
@@ -180,7 +183,7 @@ const chatOptions = {
 4. Compute jump-button visibility from `!virtualizer.value.isAtEnd()` in a Vue tracking scope; call `scrollToEnd()` on activation. `getDistanceFromEnd()` gives the distance in pixels. `cancelScroll()` cancels an outstanding programmatic command when navigation/user intent supersedes it.
 5. Own loading/error/cursor state outside the virtualizer. Fetch older history once per cursor while no request is pending; deduplicate IDs and preserve order before prepending. An appended loader row counts only while it exists; changing its identity to a message must not conflate their measurements.
 
-The default core scroll compensation includes iOS WebKit touch/momentum/overscroll deferral. Do not layer a second compensation loop on top. Platform behavior remains a proposed browser check, not an exercised result. [Official chat workflow](https://tanstack.com/virtual/latest/docs/chat), [pinned core API](https://unpkg.com/@tanstack/virtual-core@3.19.13/dist/esm/index.d.ts).
+The default core scroll compensation defers corrections during iOS WebKit touch, momentum, and overscroll. Since **3.19.14** it also holds WebKit corrections during wheel scrolling, and **3.19.15** fixes a held iOS correction causing a programmatic command to stop short near the top. Do not layer a second compensation loop on top. These are source-reviewed fixes, not device results; check wheel and touch separately with row growth and prepends. [Core 3.19.14 release](https://github.com/TanStack/virtual/releases/tag/%40tanstack/virtual-core%403.19.14), [core 3.19.15 release](https://github.com/TanStack/virtual/releases/tag/%40tanstack/virtual-core%403.19.15), [official chat workflow](https://tanstack.com/virtual/latest/docs/chat).
 
 ### Restoration, hidden panels, and geometry controls
 
@@ -203,7 +206,7 @@ For infinite append, derive the last rendered index from `getVirtualItems()` and
 
 Sticky group headers require both a retained index and actual sticky positioning. Extend `defaultRangeExtractor(range)` with the current preceding group-header index, deduplicate, sort, and keep indexes within `0 <= index < count`; retaining index zero indiscriminately is not a group-header algorithm. Add retained keyboard-focus indexes through the same extractor. For horizontal RTL use `horizontal: true`, `isRtl: true`, X-axis sizes/transforms, and coherent DOM direction; translating X alone does not establish RTL scrolling semantics.
 
-The Vue hooks prefill scroll/rect/offset observer functions. Override them only for an intentional custom scroll platform with its cleanup contract; ordinary element/window lists should not replace them. [Advanced options and methods](https://tanstack.com/virtual/latest/docs/api/virtualizer), [exact 3.19.13 declarations](https://unpkg.com/@tanstack/virtual-core@3.19.13/dist/esm/index.d.ts).
+The Vue hooks prefill scroll/rect/offset observer functions. Override them only for an intentional custom scroll platform with its cleanup contract; ordinary element/window lists should not replace them. [Advanced options and methods](https://tanstack.com/virtual/latest/docs/api/virtualizer), [exact 3.19.17 declarations](https://unpkg.com/@tanstack/virtual-core@3.19.17/dist/esm/index.d.ts).
 
 ## Evidence and proposed verification
 
@@ -211,8 +214,8 @@ Pinned registry/declaration research establishes the documented adapter and core
 
 ## Sources
 
-- [Vue adapter 3.13.54 metadata](https://registry.npmjs.org/@tanstack/vue-virtual/3.13.54), [core 3.19.13 metadata](https://registry.npmjs.org/@tanstack/virtual-core/3.19.13).
-- [Pinned Vue declarations](https://unpkg.com/@tanstack/vue-virtual@3.13.54/dist/esm/index.d.ts), [Vue API guide](https://tanstack.com/virtual/latest/docs/framework/vue/vue-virtual).
+- [Vue adapter 3.13.58 metadata](https://registry.npmjs.org/@tanstack/vue-virtual/3.13.58), [core 3.19.17 metadata](https://registry.npmjs.org/@tanstack/virtual-core/3.19.17).
+- [Pinned Vue declarations](https://unpkg.com/@tanstack/vue-virtual@3.13.58/dist/esm/index.d.ts), [Vue API guide](https://tanstack.com/virtual/latest/docs/framework/vue/vue-virtual).
 - [Virtualizer API: options, measurements, range extraction, scrolling](https://tanstack.com/virtual/latest/docs/api/virtualizer).
 - [Official dynamic Vue example](https://github.com/TanStack/virtual/blob/main/examples/vue/dynamic/src/components/RowVirtualizerDynamic.vue), [official window example](https://github.com/TanStack/virtual/blob/main/examples/vue/dynamic/src/components/RowVirtualizerDynamicWindow.vue).
-- [Vue 3.5.46 native attribute declarations](https://unpkg.com/@vue/runtime-dom@3.5.46/dist/runtime-dom.d.ts), [Vue object attribute binding](https://vuejs.org/guide/essentials/template-syntax#dynamically-binding-multiple-attributes).
+- [Vue 3.5.47 native attribute declarations](https://unpkg.com/@vue/runtime-dom@3.5.47/dist/runtime-dom.d.ts), [Vue object attribute binding](https://vuejs.org/guide/essentials/template-syntax#dynamically-binding-multiple-attributes).

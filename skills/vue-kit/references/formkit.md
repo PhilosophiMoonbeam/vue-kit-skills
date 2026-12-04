@@ -4,7 +4,7 @@ Read for `@formkit/core`, `FormKitNode`, node/plugin lifecycle, schema-generated
 
 ## Exact packages and boundaries
 
-Current standalone examples use **`@formkit/core@2.9.0`**, **`@formkit/vue@2.9.0`**, and, where imported directly, **`@formkit/inputs@2.9.0`**. Core depends on `@formkit/utils ^2.9.0`; it is framework-independent, not dependency-free. The Vue adapter declares Vue `^3.4.0` (Vue **3.5.46** satisfies it) and `^2.9.0` for its FormKit family dependencies. Keep directly used family packages on **2.9.0**, including rules, validation, i18n, themes or addons when needed. [Core metadata](https://registry.npmjs.org/@formkit/core/2.9.0), [Vue metadata](https://registry.npmjs.org/@formkit/vue/2.9.0), [inputs metadata](https://registry.npmjs.org/@formkit/inputs/2.9.0).
+Current standalone examples use **`@formkit/core@2.10.0`**, **`@formkit/vue@2.10.0`**, and, where imported directly, **`@formkit/inputs@2.10.0`**. Core depends on `@formkit/utils ^2.10.0`; it is framework-independent, not dependency-free. The Vue adapter declares Vue `^3.4.0` (Vue **3.5.47** satisfies it) and `^2.10.0` for its FormKit family dependencies. Keep directly used family packages on **2.10.0**, including rules, validation, i18n, themes or addons when needed. [Core metadata](https://registry.npmjs.org/@formkit/core/2.10.0), [Vue metadata](https://registry.npmjs.org/@formkit/vue/2.10.0), [inputs metadata](https://registry.npmjs.org/@formkit/inputs/2.10.0).
 
 | Need | Package and responsibility |
 | --- | --- |
@@ -25,7 +25,7 @@ A core node type is only **`input`**, **`group`**, or **`list`**. An input/UI ty
 5. Use `node.at('profile.email')` or `node.at('people.0.name')` to traverse; it may return `undefined`. Core addresses use the configured delimiter (default dot), not vee-validate bracket-path semantics.
 6. Release listeners and owned nodes on teardown. Do not retain a module-global node graph across users, requests, or component instances.
 
-Complete TypeScript function using only `@formkit/core@2.9.0`. It creates a nested object/list graph, demonstrates middleware, captures committed events, returns a detached snapshot, and destroys the manually owned nodes. No Vue plugin or backend is implied.
+Complete TypeScript function using only `@formkit/core@2.10.0`. It creates a nested object/list graph, demonstrates middleware, captures committed events, returns a detached snapshot, and destroys the manually owned nodes. No Vue plugin or backend is implied.
 
 ```ts
 import { createNode } from '@formkit/core'
@@ -71,7 +71,7 @@ export async function collectProfile() {
 }
 ```
 
-Group writes require objects and list writes require arrays. `node.input(value, false)` commits synchronously, but use the ordinary async path unless implementing a deliberate adapter/internal operation. `_value` and `_c` are internal escape hatches, not application state APIs. [Architecture](https://formkit.com/essentials/architecture), [pinned node declarations](https://unpkg.com/@formkit/core@2.9.0/dist/index.d.mts).
+Group writes require objects and list writes require arrays. `node.input(value, false)` commits synchronously, but use the ordinary async path unless implementing a deliberate adapter/internal operation. `_value` and `_c` are internal escape hatches, not application state APIs. [Architecture](https://formkit.com/essentials/architecture), [pinned node declarations](https://unpkg.com/@formkit/core@2.10.0/dist/index.d.mts).
 
 ## Events, middleware, plugins, and destruction
 
@@ -83,13 +83,13 @@ Group writes require objects and list writes require arrays. `node.input(value, 
 - Hooks are middleware, e.g. `node.hook.commit((value, next) => next(value))`. Register meaningful transformations once. Always continue the chain for middleware intended to transform/pass through; skipping `next` interrupts downstream work. Save functions do not belong in value hooks.
 - Use inherited `config` for defaults, instance `props` for overrides. A config change can propagate through the graph. Do not walk the whole tree on every keystroke; `node.walk()` excludes the node itself and is a lifecycle-level operation.
 
-The [2.9.0 runtime](https://unpkg.com/@formkit/core@2.9.0/dist/index.mjs) retains the cleanup and false-return behavior. Recorded plugins are idempotent under repeated `.use()` with the **same function identity**; a fresh closure is a different plugin, and a plugin returning `false` must make repeated setup safe itself.
+The [2.10.0 runtime](https://unpkg.com/@formkit/core@2.10.0/dist/index.mjs) retains the cleanup and false-return behavior. Recorded plugins are idempotent under repeated `.use()` with the **same function identity**; a fresh closure is a different plugin, and a plugin returning `false` must make repeated setup safe itself.
 
 ### Configuration, definitions, and core-only traversal
 
 `createConfig({ locale: 'en' })` creates a shared root-config proxy; attach it through `config: { rootConfig }` when creating each independently owned tree, then set `rootConfig.locale` to notify inheriting nodes. A node's explicit prop wins over config; local config wins over parent/root defaults. `delay` defaults to 20 ms for input nodes. Change `delimiter` before creating addresses when field names contain dots. These are core configuration objects, not Vue's `defaultConfig()` installer.
 
-For unavoidable same-name siblings, set the parent's `config: { mergeStrategy: { fieldName: 'synced' } }`; 2.9.0 supports only `'synced'`. Otherwise use unique names: two controls fighting over one object slot are not separate fields. `node.resetConfig()` reconnects inherited config after deliberate graph changes; do not mutate private `_add`/`_rm` bookkeeping.
+For unavoidable same-name siblings, set the parent's `config: { mergeStrategy: { fieldName: 'synced' } }`; 2.10.0 supports only `'synced'`. Otherwise use unique names: two controls fighting over one object slot are not separate fields. `node.resetConfig()` reconnects inherited config after deliberate graph changes; do not mutate private `_add`/`_rm` bookkeeping.
 
 For custom input libraries, `node.define({ type, family, props, schema, features })` supplies a structural definition; `component` is the alternative to schema rendering. `node.addProps(['currency'])` promotes a matching attribute from `node.props.attrs` into the pseudo-prop namespace. Definition-map entries can supply `default`, `boolean`, `getter`, and `setter`. Prefer a plugin feature for reusable behavior; reserve `node.extend(key, { get, set })` traps for a genuine core extension, never a duplicate writable `value`.
 
@@ -99,11 +99,11 @@ For custom input libraries, `node.define({ type, family, props, schema, features
 | `node.walk(callback, stopOnFalse?, skipSubtreeOnFalse?)` | Descendants, not self; avoid repeated whole-tree scans during input. |
 | `node.at('$root.profile.email')`, `$parent`, `$self` | Known address traversal; handle missing results. |
 | `node.find('email', 'name')`, `bfs(root, 'email', 'name')` | Search when the address is not known; not a substitute for retaining an owned reference. |
-| `node.closest('address')`, `node.closest('list', 'type')` | Search self then ancestors; returns `undefined` on no match. A custom searcher is the second argument. Address syntax also accepts `$self.closest(list, type).0.price`. [2.7.0 release](https://github.com/formkit/formkit/releases/tag/v2.7.0), [exact traversal](https://github.com/formkit/formkit/blob/v2.9.0/packages/core/src/node.ts#L3022-L3056). |
+| `node.closest('address')`, `node.closest('list', 'type')` | Search self then ancestors; returns `undefined` on no match. A custom searcher is the second argument. Address syntax also accepts `$self.closest(list, type).0.price`. [2.7.0 release](https://github.com/formkit/formkit/releases/tag/v2.7.0), [exact traversal](https://github.com/formkit/formkit/blob/v2.10.0/packages/core/src/node.ts#L3022-L3056). |
 | `isNode(candidate)`, `isList(context)`, `isPlaceholder(child)` | Narrow an extension/adapter value before treating it as a node/list. Placeholders are settled stand-ins for list synchronization, not inputs to validate or destroy. |
 | `sync: true` on a core list | Synchronizes child structure with array values; use only when implementing a core list owner. Vue-rendered lists already have an adapter owner. |
 
-`disturb`, `calm`, and `hydrate` are adapter machinery, not normal application writes; use `input` and settlement. `useIndex`/`valueInserted`/`valueMoved`/`valueRemoved` are internal sentinels despite being exported. `node.root` walks ancestors on access; retain it outside hot loops. [Pinned core declarations](https://unpkg.com/@formkit/core@2.9.0/dist/index.d.mts).
+`disturb`, `calm`, and `hydrate` are adapter machinery, not normal application writes; use `input` and settlement. `useIndex`/`valueInserted`/`valueMoved`/`valueRemoved` are internal sentinels despite being exported. `node.root` walks ancestors on access; retain it outside hot loops. [Pinned core declarations](https://unpkg.com/@formkit/core@2.10.0/dist/index.d.mts).
 
 ### Event and hook selection
 
@@ -115,7 +115,7 @@ Hook payloads differ: `input`/`commit` carry values; `init` carries the node; `p
 
 ## Vue installation boundary
 
-Declare `@formkit/vue@2.9.0`, `@formkit/core@2.9.0`, and `@formkit/inputs@2.9.0` as direct dependencies of the consuming app. Both complete SFCs import types directly from core and inputs; do not rely on transitive hoisting, including for type-only imports.
+Declare `@formkit/vue@2.10.0` and `@formkit/core@2.10.0` as direct dependencies of the consuming app; both complete SFCs import core types. `defaultConfig()` brings in the standard inputs and validation through the Vue adapter. Declare `@formkit/inputs@2.10.0` or `@formkit/validation@2.10.0` directly only if the app imports them, including type-only imports.
 
 The following is an **entry-point integration fragment**: `app` is the existing Vue app before `.mount()`, not a second app to create inside a component.
 
@@ -125,7 +125,7 @@ import { plugin, defaultConfig } from '@formkit/vue'
 app.use(plugin, defaultConfig())
 ```
 
-`defaultConfig()` supplies input, validation, and message behavior; importing the component alone is not equivalent to installing that configuration. Apply the application's theme separately; no Vuetify styling is inherited automatically. Use the Vue adapter's pinned exports when the public site displays React examples. [Vue declarations](https://unpkg.com/@formkit/vue@2.9.0/dist/index.d.mts).
+`defaultConfig()` supplies input, validation, and message behavior; importing the component alone is not equivalent to installing that configuration. Apply the application's theme separately; no Vuetify styling is inherited automatically. Use the Vue adapter's pinned exports when the public site displays React examples. [Vue declarations](https://unpkg.com/@formkit/vue@2.10.0/dist/index.d.mts).
 
 ## Complete Vue field, async validation, and async save
 
@@ -133,12 +133,11 @@ Complete embeddable SFC after the installation above. Required callbacks are exp
 
 ```vue
 <script setup lang="ts">
-import { nextTick, ref, shallowRef, type FormHTMLAttributes, type InputHTMLAttributes } from 'vue'
+import { nextTick, ref, shallowRef, type InputHTMLAttributes } from 'vue'
 import { FormKit, reset } from '@formkit/vue'
 import type { FormKitNode, FormKitSectionsSchema } from '@formkit/core'
-import type { FormKitInputs } from '@formkit/inputs'
 
-interface Draft { email: string }
+type Draft = { email: string }
 type SaveResult =
   | { ok: true; value: Draft }
   | { ok: false; message: string; fields: { email?: string } }
@@ -148,6 +147,10 @@ const props = defineProps<{
 }>()
 const errorSemantics: FormKitSectionsSchema = {
   input: { attrs: { 'aria-invalid': '$state.invalid || $state.errors || undefined' } },
+}
+const formSections: FormKitSectionsSchema = {
+  form: { attrs: { novalidate: true } },
+  submit: { props: { label: 'Save' } },
 }
 const emailNode = shallowRef<FormKitNode | null>(null)
 const saving = ref(false)
@@ -205,17 +208,6 @@ async function submit(data: Draft, node: FormKitNode) {
   }
 }
 
-type FormBindings = Extract<FormKitInputs<{ type: 'form' }>, { type: 'form' }>
-  & { submitLabel?: string }
-  & Pick<FormHTMLAttributes, 'novalidate'>
-const formBindings = {
-  type: 'form',
-  novalidate: true,
-  submitBehavior: 'live',
-  submitLabel: 'Save',
-  onSubmit: submit,
-  onSubmitInvalid: focusEmail,
-} satisfies FormBindings
 const emailAttrs: Pick<InputHTMLAttributes, 'autocomplete' | 'class' | 'style'> = {
   autocomplete: 'email',
 }
@@ -224,9 +216,13 @@ const emailAttrs: Pick<InputHTMLAttributes, 'autocomplete' | 'class' | 'style'> 
 <template>
   <section aria-label="Profile editor">
     <FormKit
-      v-bind="formBindings"
+      type="form"
+      :sections-schema="formSections"
       :value="initialValues"
       :disabled="saving"
+      submit-behavior="live"
+      @submit="submit"
+      @submit-invalid="focusEmail"
     >
       <FormKit
         type="email"
@@ -246,27 +242,27 @@ const emailAttrs: Pick<InputHTMLAttributes, 'autocomplete' | 'class' | 'style'> 
 </template>
 ```
 
-The complete SFC uses narrow checked bindings without weakening `strictTemplates`. **2.9.0** exports `FormKit` as the generic callable only, unlike the **2.1.2** callable/`DefineComponent` intersection. Keep the typed `FormBindings` bag for the form callbacks and runtime `submitLabel`: the form registers and renders it but omits it from `FormKitInputProps['form']`. This local bag is not module augmentation. For incumbent `InstanceType`, `extends`, or dynamic `h()` requiring a constructor-style component, use **`FormKitRuntimeComponent`**. Do not substitute it in templates just to bypass stronger inference.
+The published `FormKit` callable constrains its props to `FormKitInputs<Props>`. For `type="form"`, `value` must satisfy `FormKitGroupValue`, which has a `[key: string]: unknown` index signature. A named `interface Draft` with only `email` does not satisfy that signature; an object type alias with the same field does. The misleading `radio` branch in the TS2345 diagnostic does not mean the form type or its event handlers are missing. The relevant declarations are also present in 2.9.0; this is not a new 2.10.0 restriction. Keep the application draft narrow rather than casting or adding a permissive index signature. For incumbent `InstanceType`, `extends`, or dynamic `h()` requiring a constructor-style component, use `FormKitRuntimeComponent`, not as a substitute for `FormKit` in checked templates. [Core value declaration](https://unpkg.com/@formkit/core@2.10.0/dist/index.d.mts), [Vue callable](https://unpkg.com/@formkit/vue@2.10.0/dist/index.d.mts), [form props and events](https://unpkg.com/@formkit/inputs@2.10.0/dist/index.d.mts).
 
-`autocomplete` is a native input attribute, not a declared FormKit input prop. `emailAttrs` checks it against Vue's native attribute type; optional shared `class`/`style` keys avoid an all-native weak-type mismatch without creating runtime values. Keep form and input bags on their respective components. [Vue types](https://unpkg.com/@formkit/vue@2.9.0/dist/index.d.mts), [input/form/event declarations](https://unpkg.com/@formkit/inputs@2.9.0/dist/index.d.mts), [form definition](https://unpkg.com/@formkit/inputs@2.9.0/dist/index.mjs), [Vue attribute routing](https://unpkg.com/@formkit/vue@2.9.0/dist/index.mjs).
+`autocomplete` is a native input attribute, not a declared FormKit input prop. `emailAttrs` checks it against Vue's native attribute type; optional shared `class`/`style` keys avoid an all-native weak-type mismatch without creating runtime values. [Vue attribute routing](https://unpkg.com/@formkit/vue@2.10.0/dist/index.mjs).
 
-`novalidate` is checked against Vue's native `FormHTMLAttributes` and forwarded to the form through `$attrs`. It prevents native email constraints from intercepting submission before FormKit can validate and call its invalid-submit callback. FormKit does not add it automatically; keep it on both forms here. Labels, email semantics, `aria-required`, and error descriptions remain intact. [Pinned form sections](https://unpkg.com/@formkit/inputs@2.9.0/dist/index.mjs), [native `novalidate`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form#novalidate).
+Both SFCs use `sections-schema` on the form. `form.attrs.novalidate` sets the native attribute on the rendered `<form>` without adding it to FormKit's component props. It prevents browser email constraints from intercepting submission before FormKit validates and dispatches `submit-invalid`. The `submit` section sets the built-in button's `label` without passing `submitLabel`, a runtime form prop missing from the published form type. These partial overrides keep the stock submit handler, button binding, and loading state; field labels, email semantics, `aria-required`, and error descriptions remain intact. [Form section](https://github.com/formkit/formkit/blob/v2.10.0/packages/inputs/src/sections/formInput.ts), [submit section](https://github.com/formkit/formkit/blob/v2.10.0/packages/inputs/src/sections/submitInput.ts), [native `novalidate`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form#novalidate).
 
-The default input still exposes required state and error descriptions without setting native `aria-invalid`. The typed section extension projects visible-validation or explicit-error state onto that attribute, without adding a validator or marking pristine inputs. [Pinned Vue bindings](https://unpkg.com/@formkit/vue@2.9.0/dist/index.mjs), [section overrides](https://formkit.com/essentials/inputs#sections-schema).
+The default input still exposes required state and error descriptions without setting native `aria-invalid`. The typed section extension projects visible-validation or explicit-error state onto that attribute, without adding a validator or marking pristine inputs. [Pinned Vue bindings](https://unpkg.com/@formkit/vue@2.10.0/dist/index.mjs), [section overrides](https://formkit.com/essentials/inputs#sections-schema).
 
 Custom rules return **boolean or Promise<boolean>**, not vee-validate's message-string convention. `required|email` runs before the debounced remote rule; rules normally bail and skip empty values. The generic remote-rule message deliberately does not mislabel a network outage as “email taken.” If the product needs distinct outage/unavailable messages, represent that distinction explicitly in application state and messages.
 
-The form waits for committed values and its validating ledger, marks fields submitted, rejects blocking failures, then calls `onSubmit` with a copy of collected values plus the node. Return the save promise to keep loading active; do not submit a second `v-model` snapshot. The disabled feature normalizes `false` to `undefined`, so `:disabled="saving"` alone does not opt out of automatic disabling. `submitBehavior: 'live'` leaves disabled state to the `saving` guard without disabling validation/loading. That guard and FormKit's latest-submit tracking do not make a server write idempotent. [2.9.0 form/disabled features](https://unpkg.com/@formkit/inputs@2.9.0/dist/index.mjs).
+The form waits for committed values and its validating ledger, marks fields submitted, rejects blocking failures, then calls `onSubmit` with a copy of collected values plus the node. Return the save promise to keep loading active; do not submit a second `v-model` snapshot. The disabled feature normalizes `false` to `undefined`, so `:disabled="saving"` alone does not opt out of automatic disabling. `submitBehavior: 'live'` leaves disabled state to the `saving` guard without disabling validation/loading. That guard and FormKit's latest-submit tracking do not make a server write idempotent. [2.10.0 form/disabled features](https://unpkg.com/@formkit/inputs@2.10.0/dist/index.mjs).
 
 ### Async race and failure boundaries
 
-The 2.9.0 validator records a run token and ignores a stale result when superseded. It does not give a custom rule an `AbortSignal` or cancel requests. Return a result rather than publishing errors after awaiting an obsolete request. Debounce reduces requests but does not cancel one already sent. When cancellation is needed, own and dispose controllers per field/node. [Pinned validation engine](https://unpkg.com/@formkit/validation@2.9.0/dist/index.mjs).
+The 2.10.0 validator records a run token and ignores a stale result when superseded. It does not give a custom rule an `AbortSignal` or cancel requests. Return a result rather than publishing errors after awaiting an obsolete request. Debounce reduces requests but does not cancel one already sent. When cancellation is needed, own and dispose controllers per field/node. [Pinned validation engine](https://unpkg.com/@formkit/validation@2.10.0/dist/index.mjs).
 
-**Excluded rule contracts:** 2.9.0 `run()` attaches only a fulfillment handler, and only completion removes the `validating` message. Unhandled rejection can leave validation unresolved; `emailAvailable` catches application rejection and resolves `false`. The engine uses `!!result` for passing state and `result === false` for a failed message, so a nonempty error string can count as success. Return booleans and provide text through `validation-messages`. The branches are source-checked in 2.9.0; the earlier 2.1.2 engine was separately exercised.
+**Excluded rule contracts:** 2.10.0 `run()` attaches only a fulfillment handler, and only completion removes the `validating` message. Unhandled rejection can leave validation unresolved; `emailAvailable` catches application rejection and resolves `false`. The engine uses `!!result` for passing state and `result === false` for a failed message, so a nonempty error string can count as success. Return booleans and provide text through `validation-messages`. The branches are source-checked in 2.10.0; the earlier 2.1.2 engine was separately exercised.
 
 An availability result can become stale before save. Expected authoritative save rejection uses `node.setErrors(formErrors, childErrors)` with allowlisted child paths. By default manually assigned input errors clear when that input changes; `preserve-errors`/inherited `preserveErrors` changes that policy. `node.clearErrors(true)` clears descendant errors assigned by that form too. Do not erase a failed draft or reset on a rejected save. For the nonempty form object shown above, `reset(node, canonicalValue)` makes that accepted value the new initial/reset state; `reset(node)` restores the current initial state, not necessarily empty strings.
 
-**Pinned reset limit:** 2.9.0 still updates the baseline only when `Boolean(resetTo && !empty(resetTo))` is true. Scalar resets to `false`, `0`, `''`, `null`, or `undefined` restore the previous initial value; `{}`/`[]` do not establish a new baseline either. Reset the owning form with a nonempty object such as `{ email: '' }` or `{ consent: false }`. [Pinned reset](https://github.com/formkit/formkit/blob/v2.9.0/packages/core/src/reset.ts#L66-L114), [empty-value predicate](https://unpkg.com/@formkit/utils@2.9.0/dist/index.mjs).
+**Pinned reset limit:** 2.10.0 still updates the baseline only when `Boolean(resetTo && !empty(resetTo))` is true. Scalar resets to `false`, `0`, `''`, `null`, or `undefined` restore the previous initial value; `{}`/`[]` do not establish a new baseline either. Reset the owning form with a nonempty object such as `{ email: '' }` or `{ consent: false }`. [Pinned reset](https://github.com/formkit/formkit/blob/v2.10.0/packages/core/src/reset.ts#L66-L114), [empty-value predicate](https://unpkg.com/@formkit/utils@2.10.0/dist/index.mjs).
 
 Returned field errors request focus only after `finally` clears `saving` and `focusEmail()` awaits the DOM flush. Calling it inside the save branch would focus a still-disabled input. The invalid-submit callback has no application save lock to release; it can use the helper directly. This sequencing requires both `submitBehavior: 'live'` and `:disabled="saving"` as shown, not a second automatic disabled owner. [Disabled control focus](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/disabled), [Vue `nextTick`](https://vuejs.org/api/general.html#nexttick).
 
@@ -294,7 +290,7 @@ node.destroy()
 
 ### Registry lifetime and diagnostics
 
-An explicit creation-time `props.id` registers a node, including a non-root node; a generated ID alone is not registered by `nodeInit`. IDs are registry-wide; keep them unique. Since **2.2.1**, duplicate registration warns in development and replaces the lookup, and deregistering the old node does not remove the newer entry. Deregistering the registered owner publishes `payload: null`; it does not restore a displaced owner. Use `getNode(id)` for existing state and `watchRegistry` for future changes. [Exact registry](https://github.com/formkit/formkit/blob/v2.9.0/packages/core/src/registry.ts).
+An explicit creation-time `props.id` registers a node, including a non-root node; a generated ID alone is not registered by `nodeInit`. IDs are registry-wide; keep them unique. Since **2.2.1**, duplicate registration warns in development and replaces the lookup, and deregistering the old node does not remove the newer entry. Deregistering the registered owner publishes `payload: null`; it does not restore a displaced owner. Use `getNode(id)` for existing state and `watchRegistry` for future changes. [Exact registry](https://github.com/formkit/formkit/blob/v2.10.0/packages/core/src/registry.ts).
 
 Complete setup-only core registry lifetime; the watcher is active before creation, observes the actual registration/removal, and is always removed:
 
@@ -342,14 +338,17 @@ Complete SFC after Vue plugin installation. It renders fields from a typed, loca
 
 ```vue
 <script setup lang="ts">
-import { shallowRef, type FormHTMLAttributes } from 'vue'
+import { shallowRef } from 'vue'
 import { FormKit, FormKitSchema } from '@formkit/vue'
 import type { FormKitSchemaDefinition, FormKitSectionsSchema } from '@formkit/core'
-import type { FormKitInputs } from '@formkit/inputs'
 
 const applied = shallowRef<{ email: string } | null>(null)
 const errorSemantics: FormKitSectionsSchema = {
   input: { attrs: { 'aria-invalid': '$state.invalid || $state.errors || undefined' } },
+}
+const formSections: FormKitSectionsSchema = {
+  form: { attrs: { novalidate: true } },
+  submit: { props: { label: 'Apply for this session' } },
 }
 const schema: FormKitSchemaDefinition = [
   {
@@ -361,19 +360,10 @@ const schema: FormKitSchemaDefinition = [
 function applyForSession(data: { email: string }) {
   applied.value = { email: data.email }
 }
-type FormBindings = Extract<FormKitInputs<{ type: 'form' }>, { type: 'form' }>
-  & { submitLabel?: string }
-  & Pick<FormHTMLAttributes, 'novalidate'>
-const formBindings = {
-  type: 'form',
-  novalidate: true,
-  submitLabel: 'Apply for this session',
-  onSubmit: applyForSession,
-} satisfies FormBindings
 </script>
 
 <template>
-  <FormKit v-bind="formBindings">
+  <FormKit type="form" :sections-schema="formSections" @submit="applyForSession">
     <FormKitSchema :schema="schema" />
   </FormKit>
   <p role="status">Session-only email: {{ applied?.email ?? 'None applied' }}</p>
@@ -382,9 +372,9 @@ const formBindings = {
 
 Use `__raw__sectionsSchema` here: the outer renderer must pass the section object unparsed so its `$state` expressions run in the email input's context, not the outer schema's data scope. The prefix is removed before passing `sectionsSchema` to `FormKit`. [Raw schema values](https://formkit.com/essentials/schema#raw-values).
 
-The raw prefix is a **scope boundary**, not an escape from trust policy: allow it only on known local props. Removing it makes `parseAttrs` interpret nested `$state` in the outer context. **`__deep__` is the opposite opt-in:** `__deep__options: [{ label: 'Banana', value: 'b', attrs: { disabled: '$outOfStock' } }]` evaluates expressions in nested objects and arrays. Ordinary option arrays keep literal strings such as `'$10'`. Neither prefix is a validation adapter. [2.8.0 release](https://github.com/formkit/formkit/releases/tag/v2.8.0), [exact parser](https://github.com/formkit/formkit/blob/v2.9.0/packages/vue/src/FormKitSchema.ts#L393-L462).
+The raw prefix is a **scope boundary**, not an escape from trust policy: allow it only on known local props. Removing it makes `parseAttrs` interpret nested `$state` in the outer context. **`__deep__` is the opposite opt-in:** `__deep__options: [{ label: 'Banana', value: 'b', attrs: { disabled: '$outOfStock' } }]` evaluates expressions in nested objects and arrays. Ordinary option arrays keep literal strings such as `'$10'`. Neither prefix is a validation adapter. [2.8.0 release](https://github.com/formkit/formkit/releases/tag/v2.8.0), [exact parser](https://github.com/formkit/formkit/blob/v2.10.0/packages/vue/src/FormKitSchema.ts#L393-L462).
 
-In 2.9.0 a `$cmp` node also accepts `slots: { header: [{ $el: 'h2', children: '$title' }] }` when the allowlisted component supplies a `header` slot with a `title` prop. Each slot sees its own scoped props. `children` supplies the default unless `slots.default` supplies a replacement. These are outgoing component slots, unlike `$slots.name`, which reads slots supplied to `FormKitSchema`. [2.9.0 release](https://github.com/formkit/formkit/releases/tag/v2.9.0), [exact renderer](https://github.com/formkit/formkit/blob/v2.9.0/packages/vue/src/FormKitSchema.ts#L594-L637).
+Since 2.9.0 a `$cmp` node also accepts `slots: { header: [{ $el: 'h2', children: '$title' }] }` when the allowlisted component supplies a `header` slot with a `title` prop. Each slot sees its own scoped props. `children` supplies the default unless `slots.default` supplies a replacement. These are outgoing component slots, unlike `$slots.name`, which reads slots supplied to `FormKitSchema`. [2.9.0 release](https://github.com/formkit/formkit/releases/tag/v2.9.0), [exact renderer](https://github.com/formkit/formkit/blob/v2.10.0/packages/vue/src/FormKitSchema.ts#L594-L637).
 
 Expressions begin with `$` (or `$:` when the first token is not a reference) and use FormKit's limited expression language, not arbitrary JavaScript. Supply data/functions deliberately. Complete compiler example:
 
@@ -425,15 +415,17 @@ The [2.1.0 release](https://github.com/formkit/formkit/releases/tag/v2.1.0) fixe
 | [2.6.0](https://github.com/formkit/formkit/releases/tag/v2.6.0) | Literal input types enforce their own props; `onInput`, `onInputRaw`, and `onUpdate:modelValue` are typed with the input's value including `undefined`. Fix callers rather than widening them; some required-at-runtime props remain optional in the declarations. |
 | [2.7.0](https://github.com/formkit/formkit/releases/tag/v2.7.0)–[2.9.0](https://github.com/formkit/formkit/releases/tag/v2.9.0) | `closest`, deep props and named schema slots are described above; 2.8.0 also fixes moved `FormKitMessages` IDs to match `aria-describedby`. Inspect actual DOM relationships when moving messages. |
 
-CLI and addons are not prerequisites. For an incumbent Tailwind theme, 2.7.0 adds persisted prefixes (v4 `--prefix tw`, v3 `--prefix tw-`); use pinned `bunx formkit@2.9.0` only for an explicitly requested CLI task. The [2.8.1 installer change](https://github.com/formkit/formkit/releases/tag/v2.8.1) defaults to no project instruction-file edits. Optional `@formkit/addons@2.9.0` provides `describeForm` (opt-in values, never password/hidden values) and `fillForm` (can change values and optionally submit; no echoed filled values). Its manifest pulls `@formkit/auto-animate: latest` (currently **0.10.3**); review its actual lock resolution if adopting it. No experimental WebMCP/browser-agent registration is used. Nuxt setup is separate: [`@formkit/nuxt@2.9.0`](https://registry.npmjs.org/@formkit/nuxt/2.9.0) peers on `@nuxt/kit ^3.10.3 || ^4.0.0`, not a verified host combination. [Exact addon manifest](https://registry.npmjs.org/@formkit/addons/2.9.0), [addon declarations](https://unpkg.com/@formkit/addons@2.9.0/dist/index.d.mts).
+CLI and addons are not prerequisites. For an incumbent Tailwind theme, 2.7.0 adds persisted prefixes (v4 `--prefix tw`, v3 `--prefix tw-`); use pinned [`bunx formkit@2.10.0`](https://registry.npmjs.org/formkit/2.10.0) only for an explicitly requested CLI task. The [2.8.1 installer change](https://github.com/formkit/formkit/releases/tag/v2.8.1) defaults to no project instruction-file edits. Optional `@formkit/addons@2.10.0` provides `describeForm` (opt-in values, with password/hidden input values redacted by default) and `fillForm` (can change values and optionally submit; no echoed filled values). Its manifest pulls `@formkit/auto-animate: latest`; review the actual lock resolution if adopting it. No experimental WebMCP/browser-agent registration is used. Nuxt setup is separate: [`@formkit/nuxt@2.10.0`](https://registry.npmjs.org/@formkit/nuxt/2.10.0) peers on `@nuxt/kit ^3.10.3 || ^4.0.0`, not a verified host combination. [Exact addon manifest](https://registry.npmjs.org/@formkit/addons/2.10.0), [addon declarations](https://unpkg.com/@formkit/addons@2.10.0/dist/index.d.mts).
+
+The [2.10.0 release](https://github.com/formkit/formkit/releases/tag/v2.10.0) adds the optional `toJSONSchema(node)` export. It describes a live node tree in JSON Schema 2020-12 (`{ dialect: 'draft-07' }` opts into the older dialect). `{ strict: true }` closes objects and represents optional properties as required but nullable. Unmapped rules such as the remote availability check are metadata in `x-formkit-rules`, not enforced by ordinary JSON Schema validators. The export skips disabled or ignored children and excludes current values by default. It is neither the `FormKitSchema` UI format nor a replacement for authoritative server validation. [Tagged exporter](https://github.com/formkit/formkit/blob/v2.10.0/packages/addons/src/plugins/toJSONSchema.ts).
 
 ## Verification boundary and sources
 
-These 2.9.0 examples are source-checked, not newly typechecked or executed. The [historical record](../assets/verification.json) (`support-form-core-and-graphs`, `support-form-production-consumers`) used FormKit **2.1.2**. It witnessed the rejected-rule stall, boolean/message distinction, repeated false-return plugin setup, and separate production Vue **3.5.44** / Vite **8.3.5** scenarios for caught availability failure and native schema error semantics. The old intersection could reject direct form event and `submit-label` bindings under `strictTemplates`; the 2.3.0 type change does not establish a new strict or [full-declaration](forms.md#verification-boundary) pass. Keep the checked bags and explicit app-owned callbacks. Exercise rapid edits/submission, reversed async results, save rejection, reset baselines, list ownership and repeated plugin registration/teardown in the consuming app. No provider key or hosted service is assumed.
+The revised 2.10.0 SFCs are source-checked. The earlier SFC with an interface-typed `:value` failed under Vue **3.5.47**, TypeScript **6.0.3**, and vue-tsc **3.3.14** with `strictTemplates: true` and `skipLibCheck: true`. The [historical record](../assets/verification.json) (`support-form-core-and-graphs`, `support-form-production-consumers`) used FormKit **2.1.2**. It witnessed the rejected-rule stall, boolean/message distinction, repeated false-return plugin setup, and separate production Vue **3.5.44** / Vite **8.3.5** scenarios for caught availability failure and native schema error semantics. The old callable/`DefineComponent` intersection could reject direct form events and `submit-label` under `strictTemplates`; those results establish neither strict template compatibility nor a [full-declaration](forms.md#verification-boundary) result for the current graph. Exercise rapid edits/submission, reversed async results, save rejection, reset baselines, list ownership and repeated plugin registration/teardown in the consuming app. No provider key or hosted service is assumed.
 
 - [Architecture, nodes, settlement, configuration](https://formkit.com/essentials/architecture).
 - [Form submission, errors, reset](https://formkit.com/inputs/form).
 - [Custom validation and rule hints](https://formkit.com/essentials/validation).
 - [Schema and renderer](https://formkit.com/essentials/schema).
-- [2.9.0 core declarations](https://unpkg.com/@formkit/core@2.9.0/dist/index.d.mts), [runtime](https://unpkg.com/@formkit/core@2.9.0/dist/index.mjs), [Vue exports](https://unpkg.com/@formkit/vue@2.9.0/dist/index.d.mts).
-- [2.9.0 form state machine](https://unpkg.com/@formkit/inputs@2.9.0/dist/index.mjs), [validation engine](https://unpkg.com/@formkit/validation@2.9.0/dist/index.mjs).
+- [2.10.0 core declarations](https://unpkg.com/@formkit/core@2.10.0/dist/index.d.mts), [runtime](https://unpkg.com/@formkit/core@2.10.0/dist/index.mjs), [Vue exports](https://unpkg.com/@formkit/vue@2.10.0/dist/index.d.mts).
+- [2.10.0 form state machine](https://unpkg.com/@formkit/inputs@2.10.0/dist/index.mjs), [validation engine](https://unpkg.com/@formkit/validation@2.10.0/dist/index.mjs).

@@ -1,22 +1,22 @@
 # Vue version boundaries and incumbent migration
 
-Read before copying an older Vue example, upgrading runtime/compiler tooling, or changing an incumbent Options API/JSX integration. Baseline: **Vue 3.5.46** and its matching `@vue/*` runtime/compiler packages; preferred UI target **Vuetify 4.3.4**. Vue 3.6/Vapor APIs are **outside this skill's target**. This is a targeted cutover guide, not a mandate to rewrite working Options API components or swap an incumbent application framework during an unrelated fix.
+Read before copying an older Vue example, upgrading runtime/compiler tooling, or changing an incumbent Options API/JSX integration. Baseline: **Vue 3.5.47** and its matching `@vue/*` runtime/compiler packages; preferred UI target **Vuetify 4.3.6**. Vue 3.6/Vapor APIs are **outside this skill's target**. This is a targeted cutover guide, not a mandate to rewrite working Options API components or swap an incumbent application framework during an unrelated fix.
 
 ## Establish the installed contract first
 
 1. Inspect package manifest, lockfile, bundler plugins, `tsconfig`, Vue language tooling, test environment, and framework ownership. Distinguish a Vue SPA, Nuxt, SSR app, custom-element library, and embedded widget.
 2. Identify the actual old API and its callers. Choose a migration slice that preserves observable behavior, including listener forwarding, form contracts, component refs, pending work, and server/client state ownership.
-3. Align Vue runtime, compiler, and server renderer to **3.5.46**. The `vue@3.5.46` registry dependencies pin `@vue/compiler-sfc`, `@vue/compiler-dom`, `@vue/runtime-dom`, `@vue/server-renderer`, and `@vue/shared` to that version. Do not reuse a cached 3.6 declaration export catalog as evidence for 3.5.
+3. Align Vue runtime, compiler, and server renderer to **3.5.47**. The `vue@3.5.47` registry dependencies pin `@vue/compiler-sfc`, `@vue/compiler-dom`, `@vue/runtime-dom`, `@vue/server-renderer`, and `@vue/shared` to that version. Do not reuse a cached 3.6 declaration export catalog as evidence for 3.5.
 4. Migrate the slice's callers and tests to one public contract; remove obsolete aliases/imports/config rather than leaving accidental dual behavior. Preserve application-selected libraries unless the assignment explicitly includes their migration.
 5. Have the owning implementation run type checking, behavior tests, and production-build verification using the repo's toolchain. These are required migration evidence, not claims that this reference has executed them. See [setup/tooling](setup-tooling.md), [testing](testing.md), and [SSR/debugging](debugging-ssr.md).
 
-Registry and declaration evidence: [3.5.46 metadata](https://registry.npmjs.org/vue/3.5.46), [pinned ESM entry declarations](https://unpkg.com/vue@3.5.46/dist/vue.d.mts). The [3.5.45 and 3.5.46 changelog](https://github.com/vuejs/core/blob/v3.5.46/CHANGELOG.md#3546-2026-11-20) includes fixes for async setup/Suspense and KeepAlive, SFC type analysis (generic scopes and relative tsconfig paths), Teleport hydration and transition callbacks. Keep affected regressions localized; node lifetime and matching server/client input still matter. Previous observations on **3.5.44** are not reruns on the new patch.
+Registry and declaration evidence: [3.5.47 metadata](https://registry.npmjs.org/vue/3.5.47), [pinned ESM entry declarations](https://unpkg.com/vue@3.5.47/dist/vue.d.mts). The [3.5.47 changelog](https://github.com/vuejs/core/blob/v3.5.47/CHANGELOG.md#3547-2026-12-03) includes fixes for SFC type re-exports and named expression scopes, reentrant `once` watchers, SSR output and hydration. The [3.5.45 and 3.5.46 changes](https://github.com/vuejs/core/blob/v3.5.46/CHANGELOG.md#3546-2026-11-20) remain release history. Prior observations on **3.5.44** or **3.5.46** are not reruns on the new patch.
 
-Alignment to 3.5.46 above applies to an **explicitly authorized adoption of this baseline**, not an instruction to downgrade or upgrade an incumbent framework during diagnosis. Keep its mutually compatible runtime/compiler/renderer until that migration is in scope. Vue's release policy warns that newer-minor compiler output may require the newer runtime; beta/RC/edge exports are not evidence for a stable 3.5 API. Test a deliberately selected prerelease in a separate exactly pinned integration, not by mixing a 3.6 compiler into this target. [Official compiler compatibility and prerelease policy](https://vuejs.org/about/releases.html#compiled-code-compatibility-with-older-runtime).
+Alignment to 3.5.47 above applies to an **explicitly authorized adoption of this baseline**, not an instruction to downgrade or upgrade an incumbent framework during diagnosis. Keep its mutually compatible runtime/compiler/renderer until that migration is in scope. Vue's release policy warns that newer-minor compiler output may require the newer runtime; beta/RC/edge exports are not evidence for a stable 3.5 API. Test a deliberately selected prerelease in a separate exactly pinned integration, not by mixing a 3.6 compiler into this target. [Official compiler compatibility and prerelease policy](https://vuejs.org/about/releases.html#compiled-code-compatibility-with-older-runtime).
 
 For an explicitly authorized UI-library cutover, [OpenVue setup](openvue-setup.md) owns its **1.0.0** package/host boundary and complete Vite/Nuxt profiles; the [capability index](openvue.md) routes deeper contracts. Do not rename imports mechanically: Select retains its label-ID behavior, Carousel is data-driven with an item slot, and Dialog models `visible`. These are the pinned profile's contracts, not a compatibility promise for all 1.x releases. Keep Quasar and unrelated incumbent integrations unchanged.
 
-For an explicitly authorized standalone app upgrade, [routing](routing.md#incumbent-migrations) owns the classic Router **4.6.5 → 5.5.1** boundary. Keep `createRouter({ routes })` and the existing history; the workbench adds no generated routes, experimental resolvers, or loaders. For a [Pinia 3 → 4.1.0 cutover](state.md#version-and-selection-boundary), use the ESM package and install `@vue/devtools-api@8.2.1` as a runtime peer; keep store contracts and app/request isolation, and check other plugins against their own peers. Neither change authorizes replacing Nuxt's host lifecycle.
+For an explicitly authorized standalone app upgrade, [routing](routing.md#incumbent-migrations) owns the classic Router **4.6.5 → 5.6.1** boundary. Keep `createRouter({ routes })` and the existing history; the workbench adds no generated routes, experimental resolvers, or loaders. For a [Pinia 3 → 4.1.0 cutover](state.md#version-and-selection-boundary), use the ESM package and install `@vue/devtools-api@8.2.1` as a runtime peer; keep store contracts and app/request isolation, and check other plugins against their own peers. Neither change authorizes replacing Nuxt's host lifecycle.
 
 ## What is and is not a Vue 3.5 API
 
@@ -30,13 +30,13 @@ For an explicitly authorized standalone app upgrade, [routing](routing.md#incumb
 | Experimental in 3.5 | `<Suspense>` and async setup integration | Explicitly accept API risk; boundary behavior and error handling in [components](components.md). |
 | 3.6/Vapor, excluded | Vapor app/component factories, interop plugins, Vapor directives and runtime helpers, Vapor SFC compilation markers | Do not import, configure, or teach them as 3.5 APIs. |
 
-Historical source notes recorded Vue **3.6.0-beta.17** alongside later RC statements; the deleted source corpus has not been freshly re-read. Those notes do not establish availability in 3.5.46 or a stable production compatibility guarantee. Specifically excluded: `createVaporApp`, `createVaporSSRApp`, `defineVaporComponent`, `defineVaporAsyncComponent`, `vaporInteropPlugin`, `renderEffect`, Vapor built-ins, `<script setup vapor>`, and Vapor-only event-delegation options/modifiers. Keep the ordinary `createApp`/`createSSRApp`, SFC compiler, and VDOM directives for this target. Do not copy beta-specific Options API restrictions into ordinary Vue 3.5.
+Historical source notes recorded Vue **3.6.0-beta.17** alongside later RC statements; the deleted source corpus has not been freshly re-read. Those notes do not establish availability in Vue 3.5 or a stable production compatibility guarantee. Specifically excluded: `createVaporApp`, `createVaporSSRApp`, `defineVaporComponent`, `defineVaporAsyncComponent`, `vaporInteropPlugin`, `renderEffect`, Vapor built-ins, `<script setup vapor>`, and Vapor-only event-delegation options/modifiers. Keep the ordinary `createApp`/`createSSRApp`, SFC compiler, and VDOM directives for this target. Do not copy beta-specific Options API restrictions into ordinary Vue 3.5.
 
 Release context: [Vue 3.4](https://blog.vuejs.org/posts/vue-3-4), [Vue 3.5](https://blog.vuejs.org/posts/vue-3-5). Prefer the API reference to release-post snippets when their spelling conflicts: the deferred Teleport prop is **`to`**, not `target`; custom-element creation is **`defineCustomElement`**, singular.
 
 ### Package entry points and runtime-compiler diagnosis
 
-| Host | Vue 3.5.46 choice |
+| Host | Vue 3.5.47 choice |
 | --- | --- |
 | SFC bundler | Default `vue` resolves to runtime-only `vue.runtime.esm-bundler.js`; the Vue plugin precompiles `.vue` templates. A template-string component needs the full `vue/dist/vue.esm-bundler.js` alias **only if runtime compilation is intentionally required**. Never compile untrusted templates to fix this warning. |
 | Browser without a bundler | Use pinned `vue.global(.prod).js` for a `Vue` global or `vue.esm-browser(.prod).js` for native ESM. The `.runtime` variants require precompiled render functions. Global builds are IIFEs, not UMD. Import all Vue APIs from the same browser build to avoid separate reactivity instances. |
@@ -48,9 +48,9 @@ The bundler flags `__VUE_OPTIONS_API__` (default true), `__VUE_PROD_DEVTOOLS__`
 (false), and `__VUE_PROD_HYDRATION_MISMATCH_DETAILS__` (false) are compile-time
 booleans, not browser runtime settings. Set them through the owning build plugin/
 config for tree shaking; enabling diagnostic details does not repair hydration.
-Source authority: [pinned package exports](https://unpkg.com/vue@3.5.46/package.json),
-[build selection](https://unpkg.com/vue@3.5.46/README.md),
-[compiler CJS entry](https://unpkg.com/vue@3.5.46/compiler-sfc/index.js).
+Source authority: [pinned package exports](https://unpkg.com/vue@3.5.47/package.json),
+[build selection](https://unpkg.com/vue@3.5.47/README.md),
+[compiler CJS entry](https://unpkg.com/vue@3.5.47/compiler-sfc/index.js).
 
 ### Reactive props destructure is not the removed Reactivity Transform
 
@@ -265,15 +265,17 @@ For new Nuxt applications and ordinary host work, use the first-class
 [Nuxt guide](nuxt.md), not this migration checklist. Nuxt owns bootstrap, routing,
 server handlers and SSR payloads; a Nuxt upgrade is not a Vue SPA rewrite.
 
-For an actual Nuxt 3 → **4.6.2** migration:
+For an actual Nuxt 3 → **4.7.1** migration:
 
-1. Inventory the current Nuxt release, Node engine, modules, layers, `srcDir`,
+1. Inventory the current Nuxt release, runtime, modules, layers, `srcDir`,
    `serverDir` and lockfile. Check each module's current peer/runtime contract
    before upgrading; Nuxt compatibility is not guaranteed by Vue compatibility.
-   The target requires Node `^22.22.3 || ^24.15.0 || >=26.0.0`; the separate
-   [Nuxt 4.6.2 track](nuxt.md) pins Vue **3.5.44**, not the standalone workbench's
-   Vue version. Upgrade the existing package-manager manifest/lockfile deliberately,
-   without opting into Nuxt 5's `future.compatibilityVersion: 5`.
+   Under Node the target requires `^22.22.3 || ^24.15.0 || >=26.0.0`.
+   The separate [Bun catalogue launcher](nuxt.md#start-and-generated-types) pins
+   Bun **1.4.5**, Vue **3.5.47** and Rolldown **1.3.4** and resolves Nitro **2.14.0**.
+   Upgrade the incumbent manifest/lockfile deliberately. Do not opt in to Nitro
+   v3 (including via a workspace-root `nitro` declaration) or Nuxt 5's
+   `future.compatibilityVersion: 5` during the same migration.
 2. Adopt the Nuxt 4 `app/` directory only as a reviewed move: app assets,
    components, composables, layouts, middleware, pages, plugins, utils and root
    Vue files move together. Keep root configuration, `server/`, `public/`,
@@ -286,24 +288,34 @@ For an actual Nuxt 3 → **4.6.2** migration:
    configuration; preserve intentional custom options through Nuxt configuration.
 4. Review async-data changes: Nuxt 4 uses shallow data by default, same-key
    callers share state and must use consistent contracts, and omitted data/error
-   defaults are `undefined` rather than an assumed `null`. Replace nested
-   snapshots or explicitly select deep tracking; review reactive keys,
-   parameter-only navigation, clearing and refresh behavior rather than copying
-   old cache assumptions.
-5. When adopting the 4.6 `nuxt/server` boundary, migrate a handler and its helpers
-   together. Explicitly import its `defineEventHandler`; auto-imported Nuxt 4
-   handlers are still h3 v1. Change `statusCode`/`statusMessage` to
+   defaults are `undefined` rather than an assumed `null`. In 4.7.1 outside
+   hydration only the `initial` cause reuses extracted static data by default;
+   watcher-driven refreshes no longer do. Check parameter navigation, custom
+   cache invalidation and in-flight aborts. `clearNuxtData` is not a transport
+   abort; cancel through the owner's `clear()` or its controller first.
+   Review which errors can reach production SSR payloads.
+5. When adopting `nuxt/server`, migrate a handler and its helpers together.
+   Import `defineHandler` explicitly (new in 4.7), or keep the 4.6 alias
+   `defineEventHandler` from that same entry. Default auto-imported handlers
+   on Nitro 2 are still h3 v1. Change `statusCode`/`statusMessage` to
    `status`/`statusText`, request/response access and router-parameter decoding
    according to the [current server contract](nuxt.md#server-boundaries-and-private-configuration).
    Do not silently migrate session cookies between incompatible implementations.
-6. Exercise generated-context typechecking, production build, direct SSR and API
+6. If adopting explicit runtime-config schemas, verify startup with missing
+   and invalid environment values as well as valid ones, and check that
+   prerendered pages don't read missing runtime-only values. Keep public and
+   private config separate and add Nuxt DevTools only if the incumbent needs it;
+   4.7 no longer bundles the full DevTools module.
+7. Exercise generated-context typechecking, production build, direct SSR and API
    errors, hydration, parameter navigation, middleware and deployment output.
-   Retire old paths only after all callers/configuration are migrated.
+   Check final page, payload and API cache headers, and purge any previously
+   cached private payloads. Retire old paths only after all callers/configuration
+   are migrated.
 
 The [official Nuxt 3→4 upgrade guide](https://nuxt.com/docs/4.x/getting-started/upgrade#migrating-to-nuxt-4)
 owns the full release-specific change list and optional codemods; review automated
 diffs rather than treating them as compatibility evidence.
-[Exact target manifest](https://unpkg.com/nuxt@4.6.2/package.json),
+[Exact target manifest](https://registry.npmjs.org/nuxt/4.7.1),
 [current host/data examples](nuxt.md#local-catalogue-example).
 
 ## Custom non-Nuxt SSR
@@ -479,7 +491,7 @@ late-setup cleanup obligation as native handles. [Quasar PWA configuration](http
 
 ## Modern Vuetify 3 → 4 boundary
 
-For the preferred **Vuetify 4.3.4**, use the current Vuetify **3→4** upgrade guide and the [Vuetify setup](vuetify-setup.md), [components](vuetify-components.md), and [theme](vuetify-theme.md) references. Do not treat an old Vuetify 2→3 tutorial as a 3→4 migration. Inspect changed props/events/slots, form validation results, theme/default configuration, Sass settings, and removed/deprecated components in the actual app; migrate wrappers and their callers together. A Vue 3.5 update alone does not justify replacing a working Vuetify 3 application during a narrow change. [Official upgrade guide](https://vuetifyjs.com/en/getting-started/upgrade-guide/).
+For the preferred **Vuetify 4.3.6**, use the current Vuetify **3→4** upgrade guide and the [Vuetify setup](vuetify-setup.md), [components](vuetify-components.md), and [theme](vuetify-theme.md) references. Do not treat an old Vuetify 2→3 tutorial as a 3→4 migration. Inspect changed props/events/slots, form validation results, theme/default configuration, Sass settings, and removed/deprecated components in the actual app; migrate wrappers and their callers together. A Vue 3.5 update alone does not justify replacing a working Vuetify 3 application during a narrow change. [Official upgrade guide](https://vuetifyjs.com/en/getting-started/upgrade-guide/).
 
 ## Verification boundary and source corrections
 
@@ -491,11 +503,11 @@ Corrections incorporated from older/mixed guidance: no universal shallow-ref-for
 
 ## Sources
 
-- [Vue 3.5.46 registry](https://registry.npmjs.org/vue/3.5.46), [pinned ESM declarations](https://unpkg.com/vue@3.5.46/dist/vue.d.mts), [Vue release policy](https://vuejs.org/about/releases.html).
+- [Vue 3.5.47 registry](https://registry.npmjs.org/vue/3.5.47), [pinned ESM declarations](https://unpkg.com/vue@3.5.47/dist/vue.d.mts), [Vue release policy](https://vuejs.org/about/releases.html).
 - [3.4 release/removals](https://blog.vuejs.org/posts/vue-3-4), [3.5 release](https://blog.vuejs.org/posts/vue-3-5), [removed Reactivity Transform](https://vuejs.org/guide/extras/reactivity-transform.html), [SFC macros](https://vuejs.org/api/sfc-script-setup.html).
 - [Options TypeScript](https://vuejs.org/guide/typescript/options-api.html), [setup interop](https://vuejs.org/api/composition-api-setup.html), [JSX/render functions](https://vuejs.org/guide/extras/render-function.html), [Vue 2 migration](https://v3-migration.vuejs.org/breaking-changes/).
 - [SSR](https://vuejs.org/guide/scaling-up/ssr.html), [Nuxt](https://nuxt.com/docs), [Vuetify upgrade](https://vuetifyjs.com/en/getting-started/upgrade-guide/).
-- [Pinned Vue build/entry selection](https://unpkg.com/vue@3.5.46/README.md), [exports](https://unpkg.com/vue@3.5.46/package.json), [compiler entry](https://unpkg.com/vue@3.5.46/compiler-sfc/index.js).
-- [Nuxt 4.6.2 metadata](https://registry.npmjs.org/nuxt/4.6.2), [data declarations](https://unpkg.com/nuxt@4.6.2/dist/app/composables/asyncData.d.ts), [server declarations](https://unpkg.com/nuxt@4.6.2/dist/server/index.d.ts), [data fetching](https://nuxt.com/docs/4.x/getting-started/data-fetching), [upgrade/directory contract](https://nuxt.com/docs/4.x/getting-started/upgrade).
+- [Pinned Vue build/entry selection](https://unpkg.com/vue@3.5.47/README.md), [exports](https://unpkg.com/vue@3.5.47/package.json), [compiler entry](https://unpkg.com/vue@3.5.47/compiler-sfc/index.js).
+- [Nuxt 4.7.1 metadata](https://registry.npmjs.org/nuxt/4.7.1), [data declarations](https://unpkg.com/nuxt@4.7.1/dist/app/composables/asyncData.d.ts), [server declarations](https://unpkg.com/nuxt@4.7.1/dist/server/index.d.ts), [data fetching](https://nuxt.com/docs/4.x/getting-started/data-fetching), [upgrade/directory contract](https://nuxt.com/docs/4.x/getting-started/upgrade).
 - [Capacitor 8 environment](https://capacitorjs.com/docs/getting-started/environment-setup), [CLI 8.6.2 metadata](https://registry.npmjs.org/@capacitor/cli/8.6.2), [app 8.1.2 declarations](https://unpkg.com/@capacitor/app@8.1.2/dist/esm/definitions.d.ts), [camera 8.2.6 declarations](https://unpkg.com/@capacitor/camera@8.2.6/dist/esm/definitions.d.ts), [geolocation 8.2.5 declarations](https://unpkg.com/@capacitor/geolocation@8.2.5/dist/esm/definitions.d.ts), [push 8.1.3 declarations](https://unpkg.com/@capacitor/push-notifications@8.1.3/dist/esm/definitions.d.ts).
 - [Quasar CLI 3.10.4 metadata](https://registry.npmjs.org/@quasar/app-vite/3.10.4), [PWA configuration](https://quasar.dev/quasar-cli-vite/developing-pwa/configuring-pwa/), [exact PWA configuration types](https://unpkg.com/@quasar/app-vite@3.10.4/types/configuration/pwa-conf.d.ts), [Workbox strategies](https://developer.chrome.com/docs/workbox/modules/workbox-strategies), [Workbox build 7.4.1 metadata](https://registry.npmjs.org/workbox-build/7.4.1), [browser install prompt](https://developer.mozilla.org/en-US/docs/Web/API/BeforeInstallPromptEvent).

@@ -246,7 +246,7 @@ class InstalledPackageIntegrity(unittest.TestCase):
         package['dependencies']['vue'] = '^' + package['dependencies']['vue']
         self.write_json(relative, package)
         self.assert_rejected()
-        for name, stale, expected in (('vue', '3.5.44', '3.5.46'), ('vuetify', '4.3.0', '4.3.4')):
+        for name, stale, expected in (('vue', '3.5.46', '3.5.47'), ('vuetify', '4.3.4', '4.3.6')):
             with self.subTest(stale_pin=name):
                 package = copy.deepcopy(original)
                 package['dependencies'][name] = stale

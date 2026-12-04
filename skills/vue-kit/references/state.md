@@ -6,7 +6,7 @@ For new or existing Nuxt applications, [Nuxt](nuxt.md#request-context-and-state)
 
 ## Version and selection boundary
 
-Baseline and bundled [classic SPA workbench](../assets/example-app/package.json): Vue **3.5.46**, Pinia **4.1.0**, and `@vue/devtools-api` **8.2.1**. Pinia 4's package is ESM-only and requires Vue `^3.5.11` and `@vue/devtools-api` `^8.2.1`; TypeScript `>=5.6.0` is an optional peer. `@pinia/testing` **2.0.2** is a separate, optional testing companion. Check [the published Pinia contract](https://registry.npmjs.org/pinia/4.1.0) before migrating an incumbent; do not upgrade a working Pinia 3 application during an unrelated change.
+Baseline and bundled [classic SPA workbench](../assets/example-app/package.json): Vue **3.5.47**, Pinia **4.1.0**, and `@vue/devtools-api` **8.2.1**. Pinia 4's package is ESM-only and requires Vue `^3.5.11` and `@vue/devtools-api` `^8.2.1`; TypeScript `>=5.6.0` is an optional peer. `@pinia/testing` **2.0.2** is a separate, optional testing companion. Check [the published Pinia contract](https://registry.npmjs.org/pinia/4.1.0) before migrating an incumbent; do not upgrade a working Pinia 3 application during an unrelated change.
 
 Alternative: `@tanstack/vue-store` **0.11.3**, with exact core dependency `@tanstack/store` **0.11.3**. This is a pre-1.0 library: pin releases and inspect declarations on upgrade. Its Vue peer includes Vue 3; no extra core installation is required. [Package metadata](https://registry.npmjs.org/@tanstack/vue-store/0.11.3).
 

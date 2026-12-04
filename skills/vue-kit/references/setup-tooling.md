@@ -22,27 +22,27 @@ pins does not renew historical receipts.
 
 | Package | Exact example version | Responsibility |
 | --- | --- | --- |
-| `vue` | `3.5.46` | Runtime and matching SFC compiler via `vue/compiler-sfc` |
-| `vuetify` | `4.3.4` | UI components/styles |
+| `vue` | `3.5.47` | Runtime and matching SFC compiler via `vue/compiler-sfc` |
+| `vuetify` | `4.3.6` | UI components/styles |
 | `pinia` | `4.1.0` | Local in-memory task state |
 | `@vue/devtools-api` | `8.2.1` | Explicit peer dependency of Pinia 4.1.0 |
-| `vue-router` | `5.5.1` | SPA navigation |
+| `vue-router` | `5.6.1` | SPA navigation through the classic `vue-router` entry |
 | `@tresjs/core` | `5.12.0` | Graphics scene runtime; renderer selected by entry |
 | `three` | `0.187.0` | Three.js r187 rendering and scene primitives |
 | `@types/three` | `0.187.0` | Matching r187 development declarations |
-| `vite` | `8.3.8` | Dev server and production bundling |
-| `@vitejs/plugin-vue` | `6.0.11` | Vue SFC transform and HMR |
+| `vite` | `8.4.1` | Dev server and production bundling |
+| `@vitejs/plugin-vue` | `6.1.1` | Vue SFC transform and HMR |
 | `typescript` | `6.0.3` | TypeScript language/compiler compatible with the pinned Vue checker |
 | `vue-tsc` | `3.3.14` | Type checking `.ts` and `.vue` files |
 | `@types/bun` | `1.4.5` | Bun globals and runtime declarations |
 
-[Vite 8.3.8](https://registry.npmjs.org/vite/8.3.8) and
-[plugin-vue 6.0.11](https://registry.npmjs.org/@vitejs/plugin-vue/6.0.11)
+[Vite 8.4.1](https://registry.npmjs.org/vite/8.4.1) and
+[plugin-vue 6.1.1](https://registry.npmjs.org/@vitejs%2fplugin-vue/6.1.1)
 publish a Node engine range of `^20.19.0 || >=22.12.0` for their Node runtime
-profile. The plugin explicitly accepts Vite 8 and Vue 3.5 through its published
-peer ranges. The workbench instead pins Bun **1.4.5** in `packageManager` and
-`engines.bun`; its Vite and `vue-tsc` scripts explicitly run on Bun. No separate
-Node executable is required for these scripts. Follow [Bun's TypeScript guide](https://bun.com/docs/runtime/typescript)
+profile. The plugin's peer ranges include Vite 8 and Vue 3.5.47.
+The workbench instead pins Bun **1.4.5** in `packageManager` and `engines.bun`;
+its Vite and `vue-tsc` scripts select Bun and do not invoke a separate Node
+executable. Follow [Bun's TypeScript guide](https://bun.com/docs/runtime/typescript)
 and declare `@types/bun` directly; it provides Bun's type entry and pulls in
 `bun-types`, which in turn depends on `@types/node`. Vite also declares an
 optional `@types/node` peer. Those compatibility declarations may remain in
@@ -53,7 +53,7 @@ before overriding a shebang for any other tool.
 
 [`vue-tsc` 3.3.14](https://registry.npmjs.org/vue-tsc/3.3.14) declares TypeScript
 `>=5.0.0`, but that range is not an SFC compatibility guarantee. In isolated
-probes on Bun **1.4.5**, TypeScript **7.0.2** with `vue-tsc` **3.3.14** failed
+probes recorded on **2026-11-22** on Bun **1.4.5**, TypeScript **7.0.2** with `vue-tsc` **3.3.14** failed
 because `typescript/lib/tsc` could not be resolved. Bun's native `bun check`
 also failed on a real `.vue` import; it does not replace the Vue SFC checker
 for this profile. TypeScript **6.0.3** with `vue-tsc` **3.3.14** passed a valid
@@ -108,7 +108,7 @@ If the project declares another manager or runtime, respect that choice.
 2. For a new Bun snapshot, `bun install` resolves dependencies and creates/updates
    `bun.lock`; commit the generated lockfile with the application. Exact direct
    pins alone do not lock the transitive tree. To intentionally add a package,
-   use `bun add`; `bun add --exact vue@3.5.46` adds an exact runtime pin, while
+   use `bun add`; `bun add --exact vue@3.5.47` adds an exact runtime pin, while
    `bun add --dev --exact vue-tsc@3.3.14` adds an exact development pin. These are
    examples for a project choosing these versions, not instructions to downgrade
    an incumbent app. Commit manifest and lock changes together.
@@ -169,8 +169,10 @@ resolution/update workflow above. Bun resolves script binaries from local
 `node_modules/.bin`. For the pinned tools, `bun --bun <bin>` or
 `bunx --bun --no-install <bin>` runs a locally installed CLI under Bun even if
 its shebang says `node` and Node is on `PATH`. Pass application arguments after
-the script name directly, for example `bun run dev --host 127.0.0.1`. The
-example needs no root lint configuration, `.env`, API keys, backend, external
+the script name directly: `bun run dev --host 127.0.0.1 --port 5173 --strictPort`
+binds to loopback and fails instead of selecting another port if 5173 is busy.
+These flags are defined in the [Vite 8.4.1 CLI](https://github.com/vitejs/vite/blob/v8.4.1/packages/vite/src/node/cli.ts).
+The example needs no root lint configuration, `.env`, API keys, backend, external
 font or icon service.
 It provides Tasks (`/`), About (`/about`) and a lazy Graphics (`/graphics`) route,
 light/dark UI, validated task creation, completed-state toggling and reset
@@ -217,16 +219,16 @@ generation. Inspect returned template/style diagnostics, supply the real binding
 compiler options, and distinguish client from SSR compilation. Even successful
 block compilation does not resolve the application's imports, CSS preprocessors,
 plugin transforms or bundle graph; use the real build for those and runtime tests
-for behavior. [Exact compiler workflow](https://github.com/vuejs/core/blob/v3.5.46/packages/compiler-sfc/README.md),
-[3.5.46 compiler options/results](https://unpkg.com/@vue/compiler-sfc@3.5.46/dist/compiler-sfc.d.ts).
+for behavior. [Exact compiler workflow](https://github.com/vuejs/core/blob/v3.5.47/packages/compiler-sfc/README.md),
+[3.5.47 compiler options/results](https://unpkg.com/@vue/compiler-sfc@3.5.47/dist/compiler-sfc.d.ts).
 
 ## Biome linting
 
-For a new standalone Vue app on Bun, pin **Biome 2.6.8** as a development
+For a new standalone Vue app on Bun, pin **Biome 2.6.10** as a development
 dependency and commit the updated lockfile:
 
 ```sh
-bun add --dev --exact @biomejs/biome@2.6.8
+bun add --dev --exact @biomejs/biome@2.6.10
 ```
 
 Put this `biome.json` in the app root. It opts into Biome's experimental
@@ -240,7 +242,7 @@ outside the gate.
 
 ```json
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
     "includes": ["src/**", "tests/**", "vite.config.ts", "index.html", "!**/generated", "!!**/dist"]
   },
@@ -399,7 +401,7 @@ Do not expose the dev server on all interfaces unless needed and permitted.
 
 ## Advanced tooling: diagnose and change one contract
 
-These contracts use **Vite 8.3.8** (Rolldown dependency `~1.2.18`); they are not a
+These contracts use **Vite 8.4.1** (published Rolldown range `~1.3.4`); they are not a
 request to add every optional integration. Preserve the installed framework's
 configuration owner and use its matching plugin declarations.
 
@@ -538,11 +540,11 @@ establish an application install, production build or browser result.
 
 ## Sources
 
-- [Vue quick-start](https://vuejs.org/guide/quick-start.html), [TypeScript overview](https://vuejs.org/guide/typescript/overview.html), and [Vue 3.5.46 compiler-SFC README](https://github.com/vuejs/core/blob/v3.5.46/packages/compiler-sfc/README.md): scaffolding, SFC typechecking and matched compiler entry.
-- [Vite 8.3.8 registry metadata](https://registry.npmjs.org/vite/8.3.8), [plugin-vue 6.0.11 metadata](https://registry.npmjs.org/@vitejs/plugin-vue/6.0.11), [TypeScript 6.0.3 metadata](https://registry.npmjs.org/typescript/6.0.3), and [vue-tsc 3.3.14 metadata](https://registry.npmjs.org/vue-tsc/3.3.14): exact versions, engines and peers. The example manifest records the remaining direct pins.
+- [Vue quick-start](https://vuejs.org/guide/quick-start.html), [TypeScript overview](https://vuejs.org/guide/typescript/overview.html), and [Vue 3.5.47 compiler-SFC README](https://github.com/vuejs/core/blob/v3.5.47/packages/compiler-sfc/README.md): scaffolding, SFC typechecking and matched compiler entry.
+- Published metadata: [Vue 3.5.47](https://registry.npmjs.org/vue/3.5.47), [Vuetify 4.3.6](https://registry.npmjs.org/vuetify/4.3.6), [Vue Router 5.6.1](https://registry.npmjs.org/vue-router/5.6.1), [Vite 8.4.1](https://registry.npmjs.org/vite/8.4.1), [plugin-vue 6.1.1](https://registry.npmjs.org/@vitejs%2fplugin-vue/6.1.1), [TypeScript 6.0.3](https://registry.npmjs.org/typescript/6.0.3), and [vue-tsc 3.3.14](https://registry.npmjs.org/vue-tsc/3.3.14): exact versions, engines and peers. The example manifest records the remaining direct pins.
 - [Vite features](https://vite.dev/guide/features), [plugin ordering](https://vite.dev/guide/using-plugins#enforcing-plugin-ordering), [shared config](https://vite.dev/config/shared-options), [env/modes](https://vite.dev/guide/env-and-mode), and [SSR boundary](https://vite.dev/guide/ssr): Vite 8 behavior. Prefer these current transform details over older references to esbuild in general Vue tooling prose.
 - [Bun install](https://bun.com/docs/pm/cli/install), [lockfile/migration](https://bun.com/docs/pm/lockfile), [dependency lifecycle trust](https://bun.com/docs/pm/lifecycle), [script launching](https://bun.com/docs/runtime), and [bunx](https://bun.com/docs/pm/bunx): installation, migration and runtime boundaries. See the [Bun 1.4.5 frozen-lock implementation](https://github.com/oven-sh/bun/blob/bun-v1.4.5/src/install/PackageManager/install_with_manager.rs#L2196-L2205); [npm ci](https://docs.npmjs.com/cli/v12/commands/npm-ci) applies only to an incumbent npm workflow.
-- [Biome 2.6.8 schema](https://biomejs.dev/schemas/2.6.8/schema.json), [lint domains](https://biomejs.dev/linter/domains/), and [CLI](https://biomejs.dev/reference/cli/): Vue SFC opt-in, type-aware rules and read-only lint.
-- [Vite 8.3.8 declarations](https://unpkg.com/vite@8.3.8/dist/node/index.d.ts), [server/proxy/security](https://vite.dev/config/server-options), [build/source maps](https://vite.dev/config/build-options), [Rolldown code splitting](https://rolldown.rs/reference/OutputOptions.codeSplitting).
+- [Biome 2.6.10 schema](https://biomejs.dev/schemas/2.6.10/schema.json), [lint domains](https://biomejs.dev/linter/domains/), [CLI](https://biomejs.dev/reference/cli/), and [tagged diagnostic flags](https://github.com/biomejs/biome/blob/%40biomejs/biome%402.6.10/crates/biome_cli/src/cli_options.rs): Vue SFC opt-in, type-aware rules and read-only lint.
+- [Vite 8.4.1 declarations](https://unpkg.com/vite@8.4.1/dist/node/index.d.ts), [server/proxy/security](https://vite.dev/config/server-options), [build/source maps](https://vite.dev/config/build-options), [Rolldown code splitting](https://rolldown.rs/reference/OutputOptions.codeSplitting).
 - [web-vitals 6.2.3 exports](https://unpkg.com/web-vitals@6.2.3/dist/modules/index.d.ts), [web-vitals project](https://github.com/GoogleChrome/web-vitals).
 - [HTTP encoding negotiation](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept-Encoding), [image loading/size contracts](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img).
